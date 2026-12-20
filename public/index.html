@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E0F13">
+<title>Arcade Duels</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{margin:0;background:#0E0F13}
+button,input{font-family:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid #F3F4F7;outline-offset:2px}
+.a{max-width:430px;min-height:100dvh;margin:0 auto;background:#0E0F13;color:#F3F4F7;font:400 15px/1.4 Inter,system-ui,sans-serif;padding:max(24px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom))}
+.sc{display:flex;flex-direction:column;gap:16px;min-height:calc(100dvh - 52px)}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:40px;gap:10px}
+.logo{font:700 20px/1 "Space Grotesk",sans-serif;letter-spacing:-.02em}
+.wal{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid #2A2C36;border-radius:18px;background:#17181F;font-size:13px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:4px;background:#D2FF3A;flex:none}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9A9DAB;margin:0}
+.m{color:#9A9DAB;font-size:13px}
+.c{background:#17181F;border:1px solid #2A2C36;border-radius:16px}
+.g{display:flex;align-items:center;gap:14px;padding:13px 16px;height:72px;width:100%;text-align:left;color:inherit;font:inherit}
+.g.on{border:1.5px solid #D2FF3A;padding:12.5px 15.5px}
+.ic{width:44px;height:44px;border-radius:12px;background:#0E0F13;display:flex;align-items:center;justify-content:center;flex:none}
+.gt{font:600 16px/1.2 Inter,sans-serif}
+.rd{width:20px;height:20px;border-radius:10px;border:2px solid #3A3D4A;margin-left:auto;flex:none}
+.on .rd{border:6px solid #D2FF3A}
+.seg{display:flex;gap:8px}
+.sg{flex:1;height:48px;border-radius:12px;border:1px solid #2A2C36;background:#17181F;color:#F3F4F7;font:600 15px Inter,sans-serif}
+.sg.on{background:#D2FF3A;color:#0E0F13;border-color:#D2FF3A}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.st{display:flex;align-items:center;gap:12px}
+.btn,.b2{height:52px;border-radius:14px;font:600 16px Inter,sans-serif;width:100%}
+.btn{border:0;background:#D2FF3A;color:#0E0F13}
+.b2{border:1px solid #3A3D4A;background:transparent;color:#F3F4F7}
+.in{flex:1;height:52px;border-radius:14px;border:1px solid #2A2C36;background:#17181F;color:#F3F4F7;padding:0 16px;font:500 16px Inter,sans-serif;min-width:0}
+.num{font-family:"Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.ring{width:12px;height:12px;border-radius:6px;border:2px solid #3A3D4A;flex:none}
+.ring.act{border-color:#A78BFA}.ring.done{background:#D2FF3A;border-color:#D2FF3A}
+.hr{flex:1;height:1px;background:#2A2C36}
+.av{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.bot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.big{font:700 52px/1.1 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:8px 0 0}
+a.tx{color:#D2FF3A;font-weight:600;font-size:14px;text-decoration:none;min-height:44px;display:flex;align-items:center}
+#cv{position:fixed;left:0;right:0;top:0;bottom:0;margin:auto;height:100dvh;max-width:100vw;aspect-ratio:390/844;background:#0E0F13;touch-action:none;user-select:none;-webkit-user-select:none}
+#toast{position:fixed;left:16px;right:16px;bottom:max(20px,env(safe-area-inset-bottom));max-width:398px;margin:0 auto;padding:12px 16px;border-radius:14px;background:#2A1A1D;border:1px solid #FF8A8A;color:#FFD5D5;font:500 14px/1.4 Inter,sans-serif;z-index:9}
+</style></head><body>
+<main class="a">
+<section id="connect" class="sc">
+  <div class="top"><span class="logo">Arcade Duels</span></div>
+  <div style="margin-top:12vh"><p class="lbl">Staked skill duels on Solana</p>
+  <h1 class="big" style="font-size:40px">Beat a friend.<br>Take the pot.</h1>
+  <p class="m" style="font-size:15px;margin-top:14px">Both players stake the same SOL, play the exact same run, and the higher score wins. Seeds come from MagicBlock VRF and every score is replayed by the server.</p></div>
+  <div class="bot"><button id="conn" class="btn">Connect wallet</button><div class="m" style="text-align:center">Phantom · Solana devnet</div></div>
+</section>
+<section id="lobby" class="sc" hidden>
+  <div class="top"><span class="logo">Arcade Duels</span><span class="wal"><span class="dot"></span><span id="walTxt"></span></span></div>
+  <p class="lbl">Pick a game</p>
+  <div role="radiogroup" aria-label="Game" style="display:flex;flex-direction:column;gap:10px">
+    <button class="c g on" role="radio" aria-checked="true" data-g="drift"><span class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#D2FF3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 23 11 17 7 13 17 3 23 9"/></svg></span><span><div class="gt">Drift Boss</div><div class="m">Hold to turn. Stay on the road.</div></span><span class="rd"></span></button>
+    <button class="c g" role="radio" aria-checked="false" data-g="wave"><span class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#D2FF3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18 9 10 15 18 21 8 25 12"/></svg></span><span><div class="gt">Neon Waves</div><div class="m">Hold to rise. Thread the gap.</div></span><span class="rd"></span></button>
+    <button class="c g" role="radio" aria-checked="false" data-g="ninja"><span class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#D2FF3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4 22 24M12 3 25 17"/></svg></span><span><div class="gt">Ninja Chop</div><div class="m">Tap a lane. Cut every stick.</div></span><span class="rd"></span></button>
+  </div>
+  <p class="lbl" style="margin-top:4px">Stake per player</p>
+  <div class="seg" role="radiogroup" aria-label="Stake"><button class="sg" role="radio" aria-checked="false" data-s="0.01">0.01 SOL</button><button class="sg on" role="radio" aria-checked="true" data-s="0.05">0.05 SOL</button><button class="sg" role="radio" aria-checked="false" data-s="0.1">0.10 SOL</button></div>
+  <div class="c" style="padding:12px 16px;display:flex;flex-direction:column;gap:6px"><div class="row"><span class="m">Pot</span><span class="num" id="pot" style="font-weight:500"></span></div><div class="row"><span class="m">Winner receives (10% fee)</span><span class="num" id="win" style="font-weight:700;color:#D2FF3A"></span></div></div>
+  <input type="hidden" id="game" value="drift"><input type="hidden" id="stake" value="0.05">
+  <button id="create" class="btn"></button>
+  <div class="row" style="gap:12px"><span class="hr"></span><span class="m">or join a friend</span><span class="hr"></span></div>
+  <div class="row"><input id="code" class="in" aria-label="Invite code" placeholder="Invite code" autocapitalize="off" autocomplete="off"><button id="join" class="b2" style="width:104px">Join</button></div>
+  <div class="m" style="text-align:center;margin-top:auto">Match seed from MagicBlock VRF · Solana devnet</div>
+</section>
+<section id="info" class="sc" hidden></section>
+</main>
+<div id="toast" role="alert" hidden></div>
+<canvas id="cv" width="390" height="844" hidden></canvas>
+<script src="games.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),W=solanaWeb3,NAMES={drift:'Drift Boss',wave:'Neon Waves',ninja:'Ninja Chop'},UNIT={drift:'metres',wave:'points',ninja:'cuts'};
+let me,cfg,code,played=false,timer,tt;
+const me58=()=>me.toBase58(),short=w=>w.slice(0,4)+'…'+w.slice(-4),f=n=>String(+n.toFixed(4)),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const api=b=>fetch('/api/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);return j});
+function toast(m){console.error(m);const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,5000)}
+async function busy(btn,label,fn){const t=btn.textContent;btn.disabled=true;btn.textContent=label;try{await fn()}catch(e){toast(e.message)}finally{btn.disabled=false;btn.textContent=t}}
+const sign=async a=>{const{signature}=await window.solana.signMessage(new TextEncoder().encode('duel:'+code+':'+a),'utf8');return btoa(String.fromCharCode(...signature))};
+
+/* ---------- lobby ---------- */
+function summary(){const s=+$('stake').value;$('pot').textContent=f(s*2)+' SOL';$('win').textContent=f(s*1.8)+' SOL';$('create').textContent='Stake '+f(s)+' SOL & create duel'}
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{$('game').value=b.dataset.g;document.querySelectorAll('[data-g]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)})});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{$('stake').value=b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)});summary()});
+summary();
+const q=new URLSearchParams(location.search).get('join');if(q)$('code').value=q;
+$('conn').onclick=()=>busy($('conn'),'Connecting…',async()=>{me=(await window.solana.connect()).publicKey;cfg=await api({action:'config'});$('walTxt').textContent=short(me58())+' · Devnet';$('connect').hidden=true;$('lobby').hidden=false});
+async function stakeIn(c,s){
+  const conn=new W.Connection(W.clusterApiUrl('devnet'),'confirmed');
+  const tx=new W.Transaction().add(W.SystemProgram.transfer({fromPubkey:me,toPubkey:new W.PublicKey(cfg.escrow),lamports:Math.round(s*1e9)}));
+  tx.feePayer=me;const bh=await conn.getLatestBlockhash();tx.recentBlockhash=bh.blockhash;
+  const{signature}=await window.solana.signAndSendTransaction(tx);
+  await conn.confirmTransaction({signature,...bh},'confirmed');
+  let err;for(let i=0;i<6;i++){try{return await api({action:'fund',code:c,wallet:me58(),sig:signature})}catch(e){err=e;if(!/not found/.test(e.message))throw e;await sleep(1500)}}
+  throw err;
+}
+function enter(c){code=c;played=false;$('connect').hidden=$('lobby').hidden=true;$('info').hidden=false;clearInterval(timer);refresh();timer=setInterval(refresh,2000)}
+const createDuel=(game,s)=>async()=>{const{code:c}=await api({action:'create',wallet:me58(),stake:s,game});await stakeIn(c,s);enter(c)};
+$('create').onclick=()=>busy($('create'),'Confirm in your wallet…',createDuel($('game').value,+$('stake').value));
+$('join').onclick=()=>busy($('join'),'Joining…',async()=>{const c=$('code').value.trim(),m=await api({action:'get',code:c});await api({action:'join',code:c,wallet:me58()});await stakeIn(c,m.stake);enter(c)});
+
+/* ---------- match screens ---------- */
+const hdr=(m)=>`<div class="top"><span class="logo">Duel ${m.code}</span><span class="wal">${NAMES[m.game]} · ${f(m.stake)} SOL</span></div>`;
+const step=(s,t)=>`<div class="st"><span class="ring ${s}"></span><span${s==='done'||s==='act'?'':' class="m" style="font-size:15px"'}>${t}</span></div>`;
+function waiting(m,mine,opp){
+  const live=m.status==='live',seeding=m.status==='seeding';
+  const oppRow=opp?`<div class="row"><span class="st"><span class="av" style="background:#A78BFA;color:#0E0F13">O</span><span><div class="gt">Opponent</div><div class="m">${short(opp.wallet)}</div></span></span><span style="color:#A78BFA;font-weight:600;font-size:14px">${opp.funded?'Staked':'Staking…'}</span></div>`
+    :`<div class="row"><span class="st"><span class="av" style="border:1.5px dashed #6B6F80;color:#9A9DAB">?</span><span><div class="gt">Opponent</div><div class="m">Waiting for them to join…</div></span></span><span style="color:#A78BFA;font-weight:600;font-size:14px">Open</span></div>`;
+  let h=hdr(m)+`<div class="c" style="padding:18px;display:flex;flex-direction:column;gap:14px"><p class="lbl">Players</p>
+  <div class="row"><span class="st"><span class="av" style="background:#D2FF3A;color:#0E0F13">Y</span><span><div class="gt">You</div><div class="m">${short(mine.wallet)}</div></span></span><span style="color:${mine.funded?'#D2FF3A':'#9A9DAB'};font-weight:600;font-size:14px">${mine.funded?'Staked':'Not staked'}</span></div>
+  <div class="hr" style="flex:none"></div>${oppRow}</div>
+  <p class="lbl" style="margin-top:6px">What happens next</p><div style="display:flex;flex-direction:column;gap:14px">
+  ${step(mine.funded?'done':'act','Your '+f(m.stake)+' SOL is locked in escrow')}
+  ${step(opp&&opp.funded?'done':'act','Opponent stakes the same amount')}
+  ${step(live?'done':seeding?'act':'','MagicBlock VRF '+(live?'picked the seed'+(m.seedSource==='server'?' (server fallback)':''):seeding?'is picking the seed…':'picks the seed'))}
+  ${step(live?'act':'','Both of you play the same run')}</div>
+  <div class="c row" style="padding:12px 16px"><span class="m">Pot when matched</span><span class="num" style="font-weight:700">${f(m.stake*2)} SOL</span></div><div class="bot">`;
+  if(live&&!mine.submitted)h+='<button id="go" class="btn">Start my run</button>';
+  else if(live)h+=`<div class="c" style="padding:14px 16px;text-align:center">Your run: <b class="num">${mine.score}</b> ${UNIT[m.game]} · waiting for your opponent</div>`;
+  else if(m.status==='open'&&!opp)h+='<button id="copy" class="btn">Copy invite link</button>';
+  if(m.claimable)h+=`<button id="claim" class="b2">${m.status==='open'?'Cancel &amp; refund':'Claim (timeout / retry payout)'}</button>`;
+  return h+'</div>';
+}
+function result(m,mine,opp){
+  const won=m.winner===me58(),tie=m.status==='done'&&m.winner===null,cancelled=m.status==='cancelled',lost=m.status==='done'&&!won&&!tie;
+  if(cancelled)return hdr(m)+`<div style="padding:16px 0 4px"><p class="lbl">Result</p><h1 class="big">Duel cancelled</h1></div><div class="c" style="padding:18px">Your stake was refunded to your wallet.</div><div class="bot"><button id="back" class="btn">Back to lobby</button></div>`;
+  const head=m.status==='done'?(won?['You won','#D2FF3A']:tie?['Draw','#F3F4F7']:['You lost','#FF8A8A']):['Paying out…','#F3F4F7'];
+  const idx=tie?m.players.findIndex(p=>p.wallet===me58()):0,sig=(won||tie)&&m.payouts[idx];
+  const pay=won?['Paid to your wallet','+'+f(m.stake*1.8)+' SOL','#D2FF3A']:tie?['Refunded','+'+f(m.stake)+' SOL','#F3F4F7']:lost?['Stake lost','−'+f(m.stake)+' SOL','#9A9DAB']:['Status',m.status==='payout_failed'?'Payout failed':'Settling…','#F3F4F7'];
+  let h=hdr(m)+`<div style="padding:16px 0 4px"><p class="lbl">Result</p><h1 class="big" style="color:${head[1]}">${head[0]}</h1></div>
+  <div class="c" style="display:flex"><div style="flex:1;padding:18px;border-right:1px solid #2A2C36"><div class="lbl">You</div><div class="num" style="font-size:34px;font-weight:700;margin-top:6px;color:#D2FF3A">${(mine.score??0).toLocaleString('en-US')}</div><div class="m">${UNIT[m.game]}</div></div>
+  <div style="flex:1;padding:18px"><div class="lbl">Opponent</div><div class="num" style="font-size:34px;font-weight:700;margin-top:6px;color:#A78BFA">${(opp.score??0).toLocaleString('en-US')}</div><div class="m">${UNIT[m.game]}</div></div></div>
+  <div class="c" style="padding:18px;display:flex;flex-direction:column;gap:12px"><div class="row"><span class="m">${pay[0]}</span><span class="num" style="font-size:26px;font-weight:700;color:${pay[2]}">${pay[1]}</span></div><div class="hr" style="flex:none"></div>
+  <div class="row"><span class="m">Pot</span><span class="num">${f(m.stake*2)} SOL</span></div><div class="row"><span class="m">Fee (10%)</span><span class="num">${f(m.stake*.2)} SOL</span></div>
+  ${sig?`<a class="tx" href="https://explorer.solana.com/tx/${sig}?cluster=devnet" target="_blank" rel="noopener">View transaction on Solana Explorer</a>`:''}</div>
+  <div class="c st" style="padding:12px 16px"><span class="dot"></span><span class="m">${m.seedSource==='vrf'?'Seed generated by MagicBlock VRF.':'Seed generated by the server (VRF unavailable).'} Your score was re-checked by replaying every input.</span></div><div class="bot">`;
+  if(m.status==='done')h+=`<button id="rematch" class="btn">Rematch · ${f(m.stake)} SOL</button>`;
+  if(m.claimable)h+='<button id="claim" class="b2">Retry payout</button>';
+  return h+'<button id="back" class="b2">Back to lobby</button></div>';
+}
+async function refresh(){
+  if(!code)return;
+  let m;try{m=await api({action:'get',code})}catch(e){return}
+  const mine=m.players.find(p=>p.wallet===me58()),opp=m.players.find(p=>p.wallet!==me58());
+  const final=['done','cancelled','settling','payout_failed'].includes(m.status);
+  $('info').innerHTML=final?result(m,mine,opp||{}):waiting(m,mine,opp);
+  if(['done','cancelled'].includes(m.status))clearInterval(timer);
+  const on=(id,fn)=>$(id)&&($(id).onclick=fn);
+  on('go',()=>play(m));
+  on('copy',async()=>{try{await navigator.clipboard.writeText(location.origin+'/?join='+code);toast('Invite link copied')}catch(e){toast('Invite code: '+code)}});
+  on('claim',()=>busy($('claim'),'Working…',async()=>{await api({action:'claim',code,wallet:me58(),signature:await sign('claim')});refresh()}));
+  on('rematch',()=>busy($('rematch'),'Confirm in your wallet…',createDuel(m.game,m.stake)));
+  on('back',()=>{clearInterval(timer);code=null;$('info').hidden=true;$('lobby').hidden=false});
+}
+
+/* ---------- game rendering (390x844 logical canvas) ---------- */
+const W0=390,H0=844,LIME='#D2FF3A';
+const clock=t=>{const s=t/60|0;return(s/60|0)+':'+String(s%60).padStart(2,'0')};
+const D={
+ rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()},
+ pill(x,cx,cy,w,t){D.rr(x,cx-w/2,cy-22,w,44,22);x.fillStyle='#17181F';x.fill();x.strokeStyle='#2A2C36';x.lineWidth=1;x.stroke();x.fillStyle='#F3F4F7';x.font='500 14px Inter,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,cx,cy)},
+ bg(x){x.fillStyle='#0E0F13';x.fillRect(0,0,W0,H0)},
+ hud(x,label,score,right,hint){x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle='#9A9DAB';x.font='600 12px Inter,sans-serif';x.fillText(label,20,40);
+  x.fillStyle='#F3F4F7';x.font='700 56px "Space Grotesk",sans-serif';x.fillText(score.toLocaleString('en-US'),20,100);
+  if(right)D.pill(x,W0-52,52,64,right);D.pill(x,W0/2,H0-58,hint.length*8.2+40,hint)},
+ drift(x,s){D.bg(x);const path=()=>{x.beginPath();for(let k=-60;k<340;k++){const t=Math.max(0,Math.min(s.t+k,s.CX.length-1));const px=W0/2+s.CX[t]-s.x,py=H0*.8-(s.Y[t]-s.Y[s.t]);k>-60?x.lineTo(px,py):x.moveTo(px,py)}};
+  x.lineJoin='miter';x.miterLimit=10;x.lineCap='butt';x.strokeStyle='#23252F';x.lineWidth=34;path();x.stroke();
+  x.strokeStyle='#3A3D4A';x.lineWidth=2;x.setLineDash([6,8]);path();x.stroke();x.setLineDash([]);
+  x.save();x.translate(W0/2,H0*.8);x.rotate(s.d*Math.PI/4);x.fillStyle=LIME;x.fillRect(-12,-12,24,24);x.restore();
+  D.hud(x,'DRIFT BOSS · METRES',s.score,clock(s.t),'Hold to turn · release to turn back')},
+ wave(x,s){D.bg(x);const V=H0/300,P=[];for(let k=-15;k<=58;k++){const t=Math.max(0,Math.min(s.t+k,s.C.length-1));P.push([80+k*5.4,s.C[t]*V,Math.max(70,130-t*.015)/2*V])}
+  x.fillStyle='#23252F';x.beginPath();x.moveTo(0,0);P.forEach(p=>x.lineTo(p[0],p[1]-p[2]));x.lineTo(W0,0);x.fill();
+  x.beginPath();x.moveTo(0,H0);P.forEach(p=>x.lineTo(p[0],p[1]+p[2]));x.lineTo(W0,H0);x.fill();
+  x.strokeStyle='#3A3D4A';x.lineWidth=2;[-1,1].forEach(d=>{x.beginPath();P.forEach((p,i)=>{const y=p[1]+d*p[2];i?x.lineTo(p[0],y):x.moveTo(p[0],y)});x.stroke()});
+  x.fillStyle=LIME;x.beginPath();x.arc(80,s.y*V,9,0,7);x.fill();
+  D.hud(x,'NEON WAVES · POINTS',s.t,clock(s.t),'Hold to rise · release to fall')},
+ ninja(x,s){D.bg(x);x.strokeStyle='#23252F';x.lineWidth=2;[130,260].forEach(a=>{x.beginPath();x.moveTo(a,0);x.lineTo(a,H0);x.stroke()});
+  x.fillStyle='rgba(210,255,58,.08)';x.fillRect(0,570,W0,171);x.strokeStyle=LIME;x.lineWidth=1;x.strokeRect(0,570,W0,171);
+  x.fillStyle=LIME;for(const q of s.S){const y=(s.t-q.t)*q.sp;if(!q.done&&y>-10&&y<440){D.rr(x,q.l*130+54,y*1.9-80,22,80,8);x.fill()}}
+  for(let i=0;i<3;i++){x.beginPath();x.arc(W0-24-i*26,52,8,0,7);if(i<s.live){x.fillStyle=LIME;x.fill()}else{x.strokeStyle='#3A3D4A';x.lineWidth=2;x.stroke()}}
+  D.hud(x,'NINJA CHOP · CUTS',s.score,null,'Tap a lane to slash')}
+};
+
+/* ---------- play loop (fixed 60Hz, records inputs for server replay) ---------- */
+async function play(m){
+  played=true;let sig;try{sig=await sign('submit')}catch(e){played=false;return toast(e.message)}
+  const gm=m.game,g=G[gm],s=g.init(m.seed),inp=[],qu=[],cv=$('cv'),x=cv.getContext('2d');let last=-9,prev=performance.now(),acc=0;
+  cv.hidden=false;document.querySelector('main').hidden=true;
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);qu.push(gm==='ninja'?Math.min(2,e.offsetX/cv.clientWidth*3|0):1)};
+  cv.onpointerup=cv.onpointercancel=()=>{if(gm!=='ninja')qu.push(0)};
+  const loop=now=>{acc+=Math.min(100,now-prev);prev=now;
+    while(acc>=1000/60&&!s.dead&&s.t<G.N){let c=-1;if(qu.length&&s.t-last>=3){c=qu.shift();inp.push([s.t,c]);last=s.t}g.step(s,c);acc-=1000/60}
+    D[gm](x,s);if(s.dead||s.t>=G.N)return finish();requestAnimationFrame(loop)};
+  const finish=async()=>{cv.hidden=true;document.querySelector('main').hidden=false;try{await api({action:'submit',code,wallet:me58(),inputs:inp,signature:sig})}catch(e){toast(e.message)}refresh()};
+  requestAnimationFrame(loop);
+}
+</script></body></html>

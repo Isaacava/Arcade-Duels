@@ -1,0 +1,6 @@
+[toolchain]
+[programs.devnet]
+duel_vrf = "11111111111111111111111111111111" # replace: run `anchor keys sync`
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"

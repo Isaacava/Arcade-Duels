@@ -1,0 +1,68 @@
+const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = require('./util');
+(async () => {
+  const cfg = await api({ action: 'config' }); console.log('escrow', cfg.escrow);
+  const p1 = W.Keypair.generate(), p2 = W.Keypair.generate();
+  await fund(p1, 3); await fund(p2, 3);
+  for (const game of ['drift', 'wave', 'ninja']) {
+    console.log('\n== duel:', game);
+    const a = p1.publicKey.toBase58(), b = p2.publicKey.toBase58();
+    const { code } = await api({ action: 'create', wallet: a, game, stake: 0.05 });
+    ok(/^[0-9a-f]{6}$/.test(code), 'match created ' + code);
+    ok((await api({ action: 'get', code })).status === 'open', 'status open before funding');
+    ok((await api({ action: 'submit', code, wallet: a, inputs: [] })).error, 'cannot submit before live');
+    let [, r] = await stake(p1, code, 0.05, cfg); ok(r.ok, 'p1 funded');
+    ok((await api({ action: 'join', code, wallet: b })).ok, 'p2 joined');
+    [, r] = await stake(p2, code, 0.05, cfg); ok(r.ok, 'p2 funded');
+    const m = await api({ action: 'get', code });
+    ok(m.status === 'live' && Number.isInteger(m.seed) && m.seedSource === 'server', 'live with seed (' + m.seedSource + ')');
+    const before = await bal(p1);
+    const inp = autopilot(game, m.seed);
+    const expected = G.run(game, m.seed, inp);
+    ok(expected > 0, 'autopilot score ' + expected);
+    ok((await api({ action: 'submit', code, wallet: b, inputs: [] })).ok, 'p2 submits empty run');
+    ok((await api({ action: 'submit', code, wallet: b, inputs: inp })).error, 'p2 cannot submit twice');
+    ok((await api({ action: 'submit', code, wallet: a, inputs: inp })).ok, 'p1 submits');
+    const f = await api({ action: 'get', code });
+    ok(f.status === 'done' && f.winner === a, 'settled, winner = p1 (status ' + f.status + ')');
+    ok(f.players.find(p => p.wallet === a).score === expected, 'server score matches replay');
+    const gain = (await bal(p1)) - before;
+    ok(Math.abs(gain - 0.09) < 0.001, 'p1 received 90% of pot: +' + gain.toFixed(4) + ' SOL');
+  }
+  console.log('\n== tie refunds');
+  { const a = p1.publicKey.toBase58(), b = p2.publicKey.toBase58();
+    const { code } = await api({ action: 'create', wallet: a, game: 'wave', stake: 0.01 });
+    await stake(p1, code, 0.01, cfg); await api({ action: 'join', code, wallet: b }); await stake(p2, code, 0.01, cfg);
+    const m = await api({ action: 'get', code }); const b1 = await bal(p1), b2 = await bal(p2);
+    await api({ action: 'submit', code, wallet: a, inputs: [] }); await api({ action: 'submit', code, wallet: b, inputs: [] });
+    const f = await api({ action: 'get', code });
+    ok(f.status === 'done' && f.winner === null && f.payouts.length === 2, 'tie settled with 2 refunds');
+    ok(Math.abs((await bal(p1)) - b1 - 0.01) < 1e-6 && Math.abs((await bal(p2)) - b2 - 0.01) < 1e-6, 'both got exact stake back'); }
+  console.log('\n== validation / abuse');
+  { const a = p1.publicKey.toBase58(), b = p2.publicKey.toBase58();
+    ok((await api({ action: 'create', wallet: a, game: 'nope', stake: 0.01 })).error, 'bad game rejected');
+    ok((await api({ action: 'create', wallet: a, game: 'drift', stake: 5 })).error, 'bad stake rejected');
+    ok((await api({ action: 'get', code: 'zzzzzz' })).error, 'unknown code rejected');
+    const { code } = await api({ action: 'create', wallet: a, game: 'drift', stake: 0.01 });
+    ok((await api({ action: 'join', code, wallet: a })).error, 'cannot join own match');
+    ok((await api({ action: 'fund', code, wallet: a, sig: '1111111111111111111111111111111111111111111111111111111111111111111111111111111111111' })).error, 'fund with fake signature rejected');
+    const [sig, r1] = await stake(p1, code, 0.01, cfg); ok(r1.ok, 'real funding ok');
+    ok((await api({ action: 'fund', code, wallet: a, sig })).error, 'double fund rejected');
+    await api({ action: 'join', code, wallet: b });
+    ok((await api({ action: 'join', code, wallet: W.Keypair.generate().publicKey.toBase58() })).error, 'third player cannot join');
+    ok((await api({ action: 'fund', code, wallet: b, sig })).error, "p2 cannot reuse p1's deposit signature");
+    const tx = new W.Transaction().add(W.SystemProgram.transfer({ fromPubkey: p2.publicKey, toPubkey: new W.PublicKey(cfg.escrow), lamports: 1000 }));
+    const small = await W.sendAndConfirmTransaction(conn, tx, [p2], { commitment: 'confirmed' });
+    ok((await api({ action: 'fund', code, wallet: b, sig: small })).error, 'under-stake deposit rejected');
+    await stake(p2, code, 0.01, cfg);
+    const m = await api({ action: 'get', code });
+    const ap = autopilot('drift', m.seed);
+    ok((await api({ action: 'submit', code, wallet: a, inputs: ap, signWith: p2 })).error, 'submit signed by the wrong wallet rejected');
+    ok((await api({ action: 'submit', code, wallet: a, inputs: ap, signWith: 'none' })).error, 'unsigned submit rejected');
+    ok((await api({ action: 'submit', code, wallet: W.Keypair.generate().publicKey.toBase58(), inputs: ap })).error, 'non-player cannot submit');
+    ok((await api({ action: 'submit', code, wallet: a, inputs: [[5, 1], [6, 0], [7, 1]] })).ok, 'bot-speed inputs accepted but scored');
+    const f1 = await api({ action: 'get', code });
+    ok(f1.players.find(p => p.wallet === a).score === 0, 'bot-speed inputs score 0');
+    await api({ action: 'submit', code, wallet: b, inputs: ap });
+    const f = await api({ action: 'get', code }); ok(f.status === 'done' && f.winner === b, 'honest player wins vs cheater'); }
+  ok.finish();
+})().catch(e => { console.error('CRASH', e); process.exit(2); });
