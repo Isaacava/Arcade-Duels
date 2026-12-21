@@ -53,7 +53,7 @@ a.tx{color:#D2FF3A;font-weight:600;font-size:14px;text-decoration:none;min-heigh
   <div style="margin-top:12vh"><p class="lbl">Staked skill duels on Solana</p>
   <h1 class="big" style="font-size:40px">Beat a friend.<br>Take the pot.</h1>
   <p class="m" style="font-size:15px;margin-top:14px">Both players stake the same SOL, play the exact same run, and the higher score wins. Seeds come from MagicBlock VRF and every score is replayed by the server.</p></div>
-  <div class="bot"><button id="conn" class="btn">Connect wallet</button><div class="m" style="text-align:center">Phantom · Solana devnet</div></div>
+  <div class="bot"><button id="conn" class="btn">Connect wallet</button><a id="openph" class="b2" hidden style="display:flex;align-items:center;justify-content:center;text-decoration:none">Open in Phantom app</a><div class="m" style="text-align:center" id="phnote">Phantom · Solana devnet</div></div>
 </section>
 <section id="lobby" class="sc" hidden>
   <div class="top"><span class="logo">Arcade Duels</span><span class="wal"><span class="dot"></span><span id="walTxt"></span></span></div>
@@ -81,11 +81,12 @@ a.tx{color:#D2FF3A;font-weight:600;font-size:14px;text-decoration:none;min-heigh
 <script>
 const $=id=>document.getElementById(id),W=solanaWeb3,NAMES={drift:'Drift Boss',wave:'Neon Waves',ninja:'Ninja Chop'},UNIT={drift:'metres',wave:'points',ninja:'cuts'};
 let me,cfg,code,played=false,timer,tt;
+const prov=()=>window.phantom&&window.phantom.solana||window.solana;
 const me58=()=>me.toBase58(),short=w=>w.slice(0,4)+'…'+w.slice(-4),f=n=>String(+n.toFixed(4)),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const api=b=>fetch('/api/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);return j});
 function toast(m){console.error(m);const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,5000)}
 async function busy(btn,label,fn){const t=btn.textContent;btn.disabled=true;btn.textContent=label;try{await fn()}catch(e){toast(e.message)}finally{btn.disabled=false;btn.textContent=t}}
-const sign=async a=>{const{signature}=await window.solana.signMessage(new TextEncoder().encode('duel:'+code+':'+a),'utf8');return btoa(String.fromCharCode(...signature))};
+const sign=async a=>{const{signature}=await prov().signMessage(new TextEncoder().encode('duel:'+code+':'+a),'utf8');return btoa(String.fromCharCode(...signature))};
 
 /* ---------- lobby ---------- */
 function summary(){const s=+$('stake').value;$('pot').textContent=f(s*2)+' SOL';$('win').textContent=f(s*1.8)+' SOL';$('create').textContent='Stake '+f(s)+' SOL & create duel'}
@@ -93,12 +94,13 @@ document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{$('game').value=
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{$('stake').value=b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)});summary()});
 summary();
 const q=new URLSearchParams(location.search).get('join');if(q)$('code').value=q;
-$('conn').onclick=()=>busy($('conn'),'Connecting…',async()=>{me=(await window.solana.connect()).publicKey;cfg=await api({action:'config'});$('walTxt').textContent=short(me58())+' · Devnet';$('connect').hidden=true;$('lobby').hidden=false});
+if(!prov()){$('openph').href='https://phantom.app/ul/browse/'+encodeURIComponent(location.href)+'?ref='+encodeURIComponent(location.origin);$('openph').hidden=false;$('phnote').textContent='No wallet detected in this browser. Open the page inside Phantom.'}
+$('conn').onclick=()=>busy($('conn'),'Connecting…',async()=>{if(!prov())throw new Error('No Solana wallet found. Tap "Open in Phantom app" (or install the Phantom extension on desktop).');me=(await prov().connect()).publicKey;cfg=await api({action:'config'});$('walTxt').textContent=short(me58())+' · Devnet';$('connect').hidden=true;$('lobby').hidden=false});
 async function stakeIn(c,s){
   const conn=new W.Connection(W.clusterApiUrl('devnet'),'confirmed');
   const tx=new W.Transaction().add(W.SystemProgram.transfer({fromPubkey:me,toPubkey:new W.PublicKey(cfg.escrow),lamports:Math.round(s*1e9)}));
   tx.feePayer=me;const bh=await conn.getLatestBlockhash();tx.recentBlockhash=bh.blockhash;
-  const{signature}=await window.solana.signAndSendTransaction(tx);
+  const{signature}=await prov().signAndSendTransaction(tx);
   await conn.confirmTransaction({signature,...bh},'confirmed');
   let err;for(let i=0;i<6;i++){try{return await api({action:'fund',code:c,wallet:me58(),sig:signature})}catch(e){err=e;if(!/not found/.test(e.message))throw e;await sleep(1500)}}
   throw err;
