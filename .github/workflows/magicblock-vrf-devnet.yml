@@ -33,6 +33,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Download the already-built program artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: duel-vrf-devnet-build
+          path: .
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -54,30 +59,38 @@ jobs:
           solana --version
           anchor --version
           rustc --version
-      - name: Build VRF program and IDL
+      - name: Build, synchronize program ID, and generate IDL
         shell: bash
         run: |
-          set -e
-          for attempt in 1 2 3; do
-            echo "Anchor build attempt $attempt/3"
-            if anchor build; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              echo "Build failed, clearing the Solana v1.57 platform-tools cache before retrying..."
-              rm -rf "$HOME/.cache/solana/v1.57"
-              sleep 15
-            fi
-          done
-          echo "::error::Anchor build failed after 3 attempts."
-          exit 1
+          anchor_build_with_retry() {
+            for attempt in 1 2 3; do
+              echo "Anchor build attempt $attempt/3"
+              if anchor build; then
+                return 0
+              fi
+              if [ "$attempt" -lt 3 ]; then
+                echo "Build failed, clearing Solana platform-tools cache before retrying..."
+                rm -rf "$HOME/.cache/solana/v1.57"
+                sleep 15
+              fi
+            done
+            echo "::error::Anchor build failed after 3 attempts."
+            return 1
+          }
+          # Generate the program keypair, synchronize declare_id!/Anchor.toml, then rebuild.
+          anchor_build_with_retry
+          anchor keys sync
+          anchor_build_with_retry
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: duel-vrf-devnet-build
           path: |
             target/deploy/duel_vrf.so
+            target/deploy/duel_vrf-keypair.json
             target/idl/duel_vrf.json
+            Anchor.toml
+            programs/duel_vrf/src/lib.rs
           if-no-files-found: error
           retention-days: 7
 
@@ -162,32 +175,17 @@ jobs:
           solana balance
           echo "Existing deployment buffers (if any):"
           solana program show --buffers || true
-      - name: Sync program address, rebuild, and deploy
+      - name: Resume existing buffer and deploy VRF program
         shell: bash
         run: |
-          anchor_build_with_retry() {
-            for attempt in 1 2 3; do
-              echo "Anchor build attempt $attempt/3"
-              if anchor build; then
-                return 0
-              fi
-              if [ "$attempt" -lt 3 ]; then
-                echo "Build failed, clearing the Solana v1.57 platform-tools cache before retrying..."
-                rm -rf "$HOME/.cache/solana/v1.57"
-                sleep 15
-              fi
-            done
-            echo "::error::Anchor build failed after 3 attempts."
-            return 1
-          }
-          # First build creates the program keypair on a clean runner.
-          anchor_build_with_retry
-          anchor keys sync
-          # Rebuild with the synchronized program address.
-          anchor_build_with_retry
-          # Deploy with more blockhash retries and a modest priority fee.
-          solana program deploy target/deploy/duel_vrf.so --program-id target/deploy/duel_vrf-keypair.json --keypair "$HOME/.config/solana/id.json" --url https://rpc.magicblock.app/devnet --max-sign-attempts 50 --with-compute-unit-price 10000
+          test -s target/deploy/duel_vrf.so
+          test -s target/deploy/duel_vrf-keypair.json
+          test -s target/idl/duel_vrf.json
           cp target/idl/duel_vrf.json lib/duel_vrf.json
+          PROGRAM_ID="$(solana address -k target/deploy/duel_vrf-keypair.json)"
+          echo "Deploying program ID: $PROGRAM_ID"
+          echo "Reusing previously funded buffer 4sr5A6xTMdbvGgeLuwsHKJmYaitWb7suYcUQQsEsnMfC"
+          solana program deploy --buffer 4sr5A6xTMdbvGgeLuwsHKJmYaitWb7suYcUQQsEsnMfC --program-id target/deploy/duel_vrf-keypair.json --keypair "$HOME/.config/solana/id.json" --url https://rpc.magicblock.app/devnet --max-sign-attempts 50 --with-compute-unit-price 10000
           PROGRAM_ID="$(solana address -k target/deploy/duel_vrf-keypair.json)"
           echo "PROGRAM_ID=$PROGRAM_ID" >> "$GITHUB_ENV"
           {
