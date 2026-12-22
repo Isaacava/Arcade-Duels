@@ -1,12 +1,12 @@
 # Arcade Duels (Solana Blitz v11)
-Staked 1v1 skill duels with five games: Drift Boss, Earth Defenders, Karate Kiddo, Neon Waves, and 2048. Players stake devnet SOL into an escrow wallet, both play the same seeded run, the server re-simulates the timestamped input log in `public/games.js`, and pays the winner 90% of the pot (tie = refund). Both players use the same game seed and game rules.
+Staked 1v1 skill duels with five games: Drift Boss, Earth Defenders, Karate Kiddo, Neon Waves, and Versus 2048. Players stake devnet SOL into an escrow wallet, both play the same seeded run, the server re-simulates the timestamped input log in `public/games.js`, and pays the winner 90% of the pot (tie = refund). Both players use the same game seed and game rules.
 
 ## Games
 - **Drift Boss:** stay on the zigzag road by alternating steering input.
 - **Earth Defenders:** move the ship and shoot incoming asteroids before they reach Earth.
 - **Karate Kiddo:** punch blocks from the safe side while avoiding sticks and managing the run timer.
 - **Neon Waves:** hold to climb and release to dive through a moving corridor.
-- **2048:** merge matching tiles on a seeded board; the server checks the final score by replaying every move.
+- **Versus 2048:** merge matching tiles on a seeded board; the server checks the final score by replaying every move.
 
 Globe Run and Board Adventure are not part of this duel lobby.
 
@@ -44,7 +44,7 @@ Not yet implemented: moving the gameplay simulation itself onto an Ephemeral Rol
 
 ## Safety features
 - Submit/cancel/claim require an ed25519 wallet signature (`duel:<code>:<action>`), so nobody can play or cancel for another player.
-- `claim`: cancels an open match (refund), forfeits to the player who finished if the other never plays within 5 min (`LIVE_MS`), refunds both if nobody plays, and retries failed payouts without double-paying.
+- `claim`: cancels an open match (refund), forfeits to the player who finished if the other never plays within the match's configured live window (`LIVE_MS`), refunds both if nobody plays, and retries failed payouts without double-paying.
 
 ## Tests
 `test/run-all.sh` boots MongoDB + a local `solana-test-validator`, then runs: API duels for all five games with real SOL transfers/payouts (`e2e.js`), timeouts/cancel/VRF fallback/payout retry (`e2e2.js`), and the real page in jsdom with a mock Phantom wallet (`ui.js`). Needs `mongod` and `solana-test-validator` on your machine; `npm i` first.
