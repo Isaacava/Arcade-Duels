@@ -110,7 +110,7 @@ jobs:
         shell: bash
         run: |
           if [ -z "$DEVNET_DEPLOYER_KEYPAIR" ]; then
-            echo "::error::Add DEVNET_DEPLOYER_KEYPAIR in GitHub Settings > Secrets and variables > Actions. It must be the JSON byte-array keypair for a dedicated Devnet deployer wallet with sufficient SOL."
+            echo "::error::Add DEVNET_DEPLOYER_KEYPAIR in GitHub Settings > Secrets and variables > Actions. It must be a JSON byte-array keypair or Base58 private key for a dedicated Devnet deployer wallet with sufficient SOL."
             exit 1
           fi
           mkdir -p "$HOME/.config/solana"
@@ -156,8 +156,12 @@ jobs:
           print("Deployer keypair format validated and configured.")
           PY
           solana-keygen pubkey "$HOME/.config/solana/id.json"
-          solana config set --url https://api.devnet.solana.com --keypair "$HOME/.config/solana/id.json"
+          # Use MagicBlock's Devnet RPC instead of the heavily rate-limited public Solana RPC.
+          solana config set --url https://rpc.magicblock.app/devnet --keypair "$HOME/.config/solana/id.json"
+          echo "Deployer balance on MagicBlock Devnet RPC:"
           solana balance
+          echo "Existing deployment buffers (if any):"
+          solana program show --buffers || true
       - name: Sync program address, rebuild, and deploy
         shell: bash
         run: |
@@ -181,7 +185,8 @@ jobs:
           anchor keys sync
           # Rebuild with the synchronized program address.
           anchor_build_with_retry
-          anchor deploy --provider.cluster devnet --provider.wallet "$HOME/.config/solana/id.json"
+          # Deploy with more blockhash retries and a modest priority fee.
+          solana program deploy target/deploy/duel_vrf.so --program-id target/deploy/duel_vrf-keypair.json --keypair "$HOME/.config/solana/id.json" --url https://rpc.magicblock.app/devnet --max-sign-attempts 50 --with-compute-unit-price 10000
           cp target/idl/duel_vrf.json lib/duel_vrf.json
           PROGRAM_ID="$(solana address -k target/deploy/duel_vrf-keypair.json)"
           echo "PROGRAM_ID=$PROGRAM_ID" >> "$GITHUB_ENV"
