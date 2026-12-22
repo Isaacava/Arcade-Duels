@@ -8,7 +8,19 @@ const signMsg = (kp, msg) => crypto.sign(null, Buffer.from(msg), crypto.createPr
 // api(): auto-signs submit/claim with the registered key of b.wallet (override with signWith: keypair | 'none').
 const api = async b => {
   b = { ...b };
-  if (['submit', 'claim'].includes(b.action) && b.signWith !== 'none') { const kp = b.signWith || keys[b.wallet]; if (kp) b.signature = signMsg(kp, `duel:${b.code}:${b.action}`); }
+  if (['submit', 'claim'].includes(b.action) && b.signWith !== 'none') {
+    const kp = b.signWith || keys[b.wallet];
+    if (kp) b.signature = signMsg(kp, `duel:${b.code}:${b.action}`);
+  }
+  if (['queue', 'leave-queue'].includes(b.action) && b.signWith !== 'none') {
+    const kp = b.signWith || keys[b.wallet];
+    if (kp) {
+      b.timestamp = Date.now();
+      const game = b.action === 'queue' ? String(b.game || '') : '';
+      const stake = b.action === 'queue' ? String(b.stake ?? '') : '';
+      b.signature = signMsg(kp, `matchmaking:${b.action}:${b.wallet}:${b.timestamp}:${game}:${stake}`);
+    }
+  }
   delete b.signWith;
   return (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json();
 };
