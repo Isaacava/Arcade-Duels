@@ -107,7 +107,10 @@ jobs:
       - name: Sync program address, rebuild, and deploy
         shell: bash
         run: |
+          # First build creates the program keypair on a clean runner.
+          anchor build
           anchor keys sync
+          # Rebuild with the synchronized program address.
           anchor build
           anchor deploy --provider.cluster devnet --provider.wallet "$HOME/.config/solana/id.json"
           cp target/idl/duel_vrf.json lib/duel_vrf.json
