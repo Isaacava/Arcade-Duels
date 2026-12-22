@@ -185,7 +185,7 @@ jobs:
           PY
   deploy:
     name: Deploy VRF program to Devnet
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    if: (github.event_name == 'workflow_dispatch' && inputs.deploy) || (github.event_name == 'push' && contains(github.event.head_commit.message, 'sBPFv3'))
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -204,13 +204,6 @@ jobs:
         run: |
           sh -c "$(curl -sSfL https://release.anza.xyz/v4.3.0/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
-      - name: Install Anchor 1.0.2
-        shell: bash
-        run: |
-          cargo install --git https://github.com/otter-sec/anchor avm --locked --force
-          echo "$HOME/.avm/bin" >> "$GITHUB_PATH"
-          avm install 1.0.2
-          avm use 1.0.2
       - name: Configure deployer wallet
         env:
           DEVNET_DEPLOYER_KEYPAIR: ${{ secrets.DEVNET_DEPLOYER_KEYPAIR }}
