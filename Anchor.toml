@@ -2,7 +2,7 @@
 anchor_version = "1.2.2"
 solana_version = "4.3.0"
 [programs.devnet]
-duel_vrf = "11111111111111111111111111111111" # replace: run `anchor keys sync`
+duel_vrf = "8NiK49XqvjobsKHyuUSA682W9ynJNNSKXshd3Spf7Jpb" # replace: run `anchor keys sync`
 [provider]
 cluster = "devnet"
 wallet = "~/.config/solana/id.json"

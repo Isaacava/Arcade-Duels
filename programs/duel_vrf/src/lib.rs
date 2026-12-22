@@ -9,7 +9,7 @@ use ephemeral_rollups_sdk::{
     },
 };
 
-declare_id!("11111111111111111111111111111111"); // generated and synchronized by the sBPFv3 deployment workflow
+declare_id!("8NiK49XqvjobsKHyuUSA682W9ynJNNSKXshd3Spf7Jpb"); // generated and synchronized by the sBPFv3 deployment workflow
 const PROGRAM_IDENTITY: Pubkey = program_identity_pubkey(&crate::ID);
 
 #[program]
