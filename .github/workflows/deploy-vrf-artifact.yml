@@ -144,9 +144,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase --autostash origin main
           git add Anchor.toml programs/duel_vrf/src/lib.rs lib/duel_vrf.json
           if ! git diff --cached --quiet; then
             git commit -m "Record deployed MagicBlock VRF program ID and IDL"
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
