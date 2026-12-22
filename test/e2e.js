@@ -69,6 +69,7 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
     const q1 = W.Keypair.generate(), q2 = W.Keypair.generate(), q3 = W.Keypair.generate();
     await fund(q1, 3); await fund(q2, 3); await fund(q3, 3);
     const w1 = q1.publicKey.toBase58(), w2 = q2.publicKey.toBase58(), w3 = q3.publicKey.toBase58();
+    ok((await api({ action: 'queue', wallet: w3, game: 'wave', stake: 0.05, signWith: 'none' })).error, 'unsigned queue entry rejected');
     const first = await api({ action: 'queue', wallet: w1, game: 'drift', stake: 0.05 });
     ok(first.status === 'waiting', 'first player waits in the random queue');
     const otherGame = await api({ action: 'queue', wallet: w3, game: 'wave', stake: 0.05 });
@@ -90,6 +91,7 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
     await api({ action: 'submit', code: second.code, wallet: w1, inputs: winningInputs });
     const finished = await api({ action: 'get', code: second.code });
     ok(finished.status === 'done' && finished.winner === w1, 'random matchmaking duel settles through the normal score replay');
+    ok((await api({ action: 'leave-queue', wallet: w3, signWith: 'none' })).error, 'unsigned queue cancellation rejected');
     const leave = await api({ action: 'leave-queue', wallet: w3 });
     ok(leave.status === 'left', 'a waiting player can leave the random queue');
     ok((await api({ action: 'queue-status', wallet: w3 })).status === 'idle', 'cancelled queue entry is removed');
