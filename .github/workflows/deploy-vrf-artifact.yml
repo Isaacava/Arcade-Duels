@@ -31,36 +31,25 @@ jobs:
           run-id: 51015337400
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          path: .
-
-      - name: Verify artifact and program identity
-        shell: bash
-        run: |
-          test -s target/deploy/duel_vrf.so
-          test -s target/deploy/duel_vrf-keypair.json
-          test -s target/idl/duel_vrf.json
-          PROGRAM_ID="$(solana-keygen pubkey target/deploy/duel_vrf-keypair.json 2>/dev/null || true)"
-          if [ -z "$PROGRAM_ID" ]; then
-            python3 - <<'PY'
-          import json
-          import base64
-          import hashlib
-          from nacl.signing import SigningKey
-          data=json.load(open("target/deploy/duel_vrf-keypair.json"))
-          print("Keypair JSON bytes:", len(data))
-          PY
-            exit 1
-          fi
-          IDL_ID="$(python3 -c 'import json; print(json.load(open("target/idl/duel_vrf.json"))["address"])')"
-          test "$PROGRAM_ID" = "$IDL_ID"
-          echo "PROGRAM_ID=$PROGRAM_ID" >> "$GITHUB_ENV"
-          echo "Verified build program ID: $PROGRAM_ID"
+          path: vrf-artifact
 
       - name: Install Solana CLI
         shell: bash
         run: |
           sh -c "$(curl -sSfL https://release.anza.xyz/v4.3.0/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      - name: Verify artifact and program identity
+        shell: bash
+        run: |
+          test -s vrf-artifact/target/deploy/duel_vrf.so
+          test -s vrf-artifact/target/deploy/duel_vrf-keypair.json
+          test -s vrf-artifact/target/idl/duel_vrf.json
+          PROGRAM_ID="$(solana-keygen pubkey vrf-artifact/target/deploy/duel_vrf-keypair.json)"
+          IDL_ID="$(python3 -c 'import json; print(json.load(open("vrf-artifact/target/idl/duel_vrf.json"))["address"])')"
+          test "$PROGRAM_ID" = "$IDL_ID"
+          echo "PROGRAM_ID=$PROGRAM_ID" >> "$GITHUB_ENV"
+          echo "Verified build program ID: $PROGRAM_ID"
 
       - name: Configure deployer wallet
         env:
@@ -118,13 +107,23 @@ jobs:
       - name: Install the generated IDL and deploy with the funded buffer
         shell: bash
         run: |
-          cp target/idl/duel_vrf.json lib/duel_vrf.json
-          PROGRAM_ID="$(solana address -k target/deploy/duel_vrf-keypair.json)"
+          cp vrf-artifact/target/idl/duel_vrf.json lib/duel_vrf.json
+          PROGRAM_ID="$(solana address -k vrf-artifact/target/deploy/duel_vrf-keypair.json)"
           test "$PROGRAM_ID" = "$(python3 -c 'import json; print(json.load(open("lib/duel_vrf.json"))["address"])')"
+          python3 - "$PROGRAM_ID" <<'PY'
+          import pathlib, sys
+          program_id = sys.argv[1]
+          for name in ("Anchor.toml", "programs/duel_vrf/src/lib.rs"):
+              path = pathlib.Path(name)
+              content = path.read_text()
+              if "11111111111111111111111111111111" not in content:
+                  raise SystemExit(f"Expected placeholder program ID missing from {name}")
+              path.write_text(content.replace("11111111111111111111111111111111", program_id))
+          PY
           echo "Deploying $PROGRAM_ID"
-          solana program deploy target/deploy/duel_vrf.so \
+          solana program deploy vrf-artifact/target/deploy/duel_vrf.so \
             --buffer 4sr5A6xTMdbvGgeLuwsHKJmYaitWb7suYcUQQsEsnMfC \
-            --program-id target/deploy/duel_vrf-keypair.json \
+            --program-id vrf-artifact/target/deploy/duel_vrf-keypair.json \
             --keypair "$HOME/.config/solana/id.json" \
             --url https://rpc.magicblock.app/devnet \
             --max-sign-attempts 50 \
@@ -145,8 +144,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin main
-          git pull --rebase origin main
+          git pull --rebase --autostash origin main
           git add Anchor.toml programs/duel_vrf/src/lib.rs lib/duel_vrf.json
           if ! git diff --cached --quiet; then
             git commit -m "Record deployed MagicBlock VRF program ID and IDL"
