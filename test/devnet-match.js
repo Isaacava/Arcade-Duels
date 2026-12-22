@@ -2,7 +2,7 @@
 // Uses a dedicated Devnet deployer keypair as the test escrow; never use this pattern on mainnet.
 const W = require('@solana/web3.js');
 const { parseSecret } = require('../lib/key');
-const { sleep } = require('./util');
+const { sleep, autopilot } = require('./util');
 
 const PROGRAM_ID = process.env.DUEL_PROGRAM_ID;
 const RPC = process.env.SOLANA_RPC || 'https://rpc.magicblock.app/devnet';
@@ -91,6 +91,8 @@ async function main() {
 
   const walletA = a.publicKey.toBase58();
   const walletB = b.publicKey.toBase58();
+  console.log('PLAYER_A=' + walletA);
+  console.log('PLAYER_B=' + walletB);
   const q1 = await matchmaking('queue', walletA, 'drift', STAKE);
   assert(q1.status === 'waiting', 'first wallet enters random matchmaking');
   const q2 = await matchmaking('queue', walletB, 'drift', STAKE);
@@ -118,24 +120,12 @@ async function main() {
   }
 
   // Finish the real match even if the oracle falls back, so test stakes are not left locked.
-  const { G } = require('../public/games.js');
-  const game = G.drift;
-  const state = game.init(match.seed);
-  const inputs = [];
-  let hold = 0, last = -9;
-  for (let frame = 0; frame < game.maxFrames && !state.dead; frame++) {
-    let action = -1;
-    const want = state.x > state.CX[state.t] + 2 ? 1 :
-      state.x < state.CX[state.t] - 2 ? 0 : hold;
-    if (want !== hold && frame - last >= 3) {
-      hold = want; action = hold; inputs.push([frame, action]); last = frame;
-    }
-    game.step(state, action);
-  }
+  const inputs = autopilot('drift', match.seed);
   await submit(walletA, code, inputs);
   await submit(walletB, code, []);
   match = await post({ action: 'get', code });
   assert(match.status === 'done', 'two-wallet match settled and paid out');
+  assert((match.payouts || []).length > 0, 'settlement produced at least one payout transaction');
   console.log('WINNER=' + (match.winner || 'draw'));
   console.log('PAYOUT_SIGNATURES=' + JSON.stringify(match.payouts || []));
   for (const sig of match.payouts || []) {
