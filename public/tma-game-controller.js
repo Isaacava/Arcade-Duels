@@ -385,7 +385,11 @@ async function vsMove(dir){
   if(VS.inflight){VS.queued=dir;return;}
   VS.inflight=true;
   try{
-    const r=await api({action:'2048-move',code:VS.match.code,wallet:me58(),dir,signature:await sign('2048-move')});
+    const seq=Number(VS.att.moves||0);
+    const action='2048-move:'+seq+':'+dir;
+    const {signature}=await prov().signMessage(new TextEncoder().encode('duel:'+VS.match.code+':'+action),'utf8');
+    const encoded=btoa(String.fromCharCode(...signature));
+    const r=await api({action:'2048-move',code:VS.match.code,wallet:me58(),dir,seq,signature:encoded});
     if(r.attempt){VS.att=r.attempt;vsRender();}
     if(r.finished||VS.att.status==='finished'){vsFinishScreen();return;}
     if(r.valid)haptic('light');
