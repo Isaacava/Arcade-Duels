@@ -1,4 +1,6 @@
 # Arcade Duels (Solana Blitz v11)
+
+**Pitch & demo guide:** [SUBMISSION.md](./SUBMISSION.md) — project pitch, demo walkthrough, and submission links.
 Staked 1v1 skill duels with Drift Boss and four games ported from the Telegram Mini App source: Earth Defenders, Karate Kiddo, Neon Waves (Space Waves), and Versus 2048. Players are randomly paired with someone who selected the same game and stake. The original Telegram game pages, styles, canvas renderers, and gameplay engines are loaded for the four added games; the server replays the action log for the three score-replay games and authoritatively processes every Versus 2048 move. Winners receive 90% of the pot; ties refund both stakes.
 
 ## Games
