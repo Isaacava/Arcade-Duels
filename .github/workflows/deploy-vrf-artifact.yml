@@ -124,6 +124,7 @@ jobs:
           solana program deploy vrf-artifact/target/deploy/duel_vrf.so \
             --buffer 4sr5A6xTMdbvGgeLuwsHKJmYaitWb7suYcUQQsEsnMfC \
             --program-id vrf-artifact/target/deploy/duel_vrf-keypair.json \
+            --max-len 172920 \
             --keypair "$HOME/.config/solana/id.json" \
             --url https://rpc.magicblock.app/devnet \
             --max-sign-attempts 50 \
