@@ -8,9 +8,13 @@ const signMsg = (kp, msg) => crypto.sign(null, Buffer.from(msg), crypto.createPr
 // api(): auto-signs submit/claim with the registered key of b.wallet (override with signWith: keypair | 'none').
 const api = async b => {
   b = { ...b };
-  if (['submit', 'claim'].includes(b.action) && b.signWith !== 'none') {
+  if (['submit', 'claim', '2048-start', '2048-finish'].includes(b.action) && b.signWith !== 'none') {
     const kp = b.signWith || keys[b.wallet];
     if (kp) b.signature = signMsg(kp, `duel:${b.code}:${b.action}`);
+  }
+  if (b.action === '2048-move' && b.signWith !== 'none') {
+    const kp = b.signWith || keys[b.wallet];
+    if (kp) b.signature = signMsg(kp, `duel:${b.code}:2048-move:${b.seq}:${b.dir}`);
   }
   if (['queue', 'leave-queue'].includes(b.action) && b.signWith !== 'none') {
     const kp = b.signWith || keys[b.wallet];
