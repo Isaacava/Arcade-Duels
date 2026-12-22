@@ -1,0 +1,80 @@
+name: Real Devnet two-wallet MagicBlock VRF smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "test/devnet-match.js"
+      - ".github/workflows/devnet-match.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  devnet-match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017
+      SOLANA_RPC: https://rpc.magicblock.app/devnet
+      DUEL_PROGRAM_ID: 8NiK49XqvjobsKHyuUSA682W9ynJNNSKXshd3Spf7Jpb
+      VRF_MS: "120000"
+      API: http://127.0.0.1:3000/api/match
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Prepare the Devnet deployer as a temporary test escrow
+        env:
+          DEVNET_DEPLOYER_KEYPAIR: ${{ secrets.DEVNET_DEPLOYER_KEYPAIR }}
+        shell: bash
+        run: |
+          if [ -z "$DEVNET_DEPLOYER_KEYPAIR" ]; then
+            echo "::error::DEVNET_DEPLOYER_KEYPAIR secret is missing."
+            exit 1
+          fi
+          ESCROW_SECRET="$(node -e "const {parseSecret}=require('./lib/key');process.stdout.write(JSON.stringify([...parseSecret(process.env.DEVNET_DEPLOYER_KEYPAIR)]))")"
+          echo "::add-mask::$ESCROW_SECRET"
+          echo "ESCROW_SECRET=$ESCROW_SECRET" >> "$GITHUB_ENV"
+
+      - name: Start the real API handler against the temporary MongoDB
+        shell: bash
+        run: |
+          PORT=3000 node test/dev-server.js > /tmp/arcade-dev-server.log 2>&1 &
+          echo $! > /tmp/arcade-dev-server.pid
+          ready=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "1" ]; then
+            cat /tmp/arcade-dev-server.log
+            exit 1
+          fi
+
+      - name: Run two-wallet random match, VRF callback and payout
+        env:
+          DEVNET_DEPLOYER_KEYPAIR: ${{ secrets.DEVNET_DEPLOYER_KEYPAIR }}
+        run: node test/devnet-match.js
+
+      - name: Show API logs if the smoke test failed
+        if: failure()
+        run: cat /tmp/arcade-dev-server.log || true
