@@ -3,7 +3,7 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
   const cfg = await api({ action: 'config' }); console.log('escrow', cfg.escrow);
   const p1 = W.Keypair.generate(), p2 = W.Keypair.generate();
   await fund(p1, 3); await fund(p2, 3);
-  for (const game of ['drift', 'defenders', 'dojo', 'wave', '2048']) {
+  for (const game of ['drift', 'wave', 'ninja']) {
     console.log('\n== duel:', game);
     const a = p1.publicKey.toBase58(), b = p2.publicKey.toBase58();
     const { code } = await api({ action: 'create', wallet: a, game, stake: 0.05 });
