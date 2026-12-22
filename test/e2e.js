@@ -90,9 +90,9 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
     const { code } = await api({ action: 'create', wallet: a, game: 'drift', stake: 0.01 });
     ok((await api({ action: 'join', code, wallet: a })).error, 'cannot join own match');
     ok((await api({ action: 'fund', code, wallet: a, sig: '1111111111111111111111111111111111111111111111111111111111111111111111111111111111111' })).error, 'fund with fake signature rejected');
+    await api({ action: 'join', code, wallet: b });
     const [sig, r1] = await stake(p1, code, 0.01, cfg); ok(r1.ok, 'real funding ok');
     ok((await api({ action: 'fund', code, wallet: a, sig })).error, 'double fund rejected');
-    await api({ action: 'join', code, wallet: b });
     ok((await api({ action: 'join', code, wallet: W.Keypair.generate().publicKey.toBase58() })).error, 'third player cannot join');
     ok((await api({ action: 'fund', code, wallet: b, sig })).error, "p2 cannot reuse p1's deposit signature");
     const tx = new W.Transaction().add(W.SystemProgram.transfer({ fromPubkey: p2.publicKey, toPubkey: new W.PublicKey(cfg.escrow), lamports: 1000 }));
