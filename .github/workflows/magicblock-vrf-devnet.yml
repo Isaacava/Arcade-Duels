@@ -121,7 +121,7 @@ jobs:
               while n:
                   n, r = divmod(n, 58)
                   out = alphabet[r] + out
-              zeros = len(data) - len(data.lstrip(b"\\x00"))
+              zeros = len(data) - len(data.lstrip(bytes([0])))
               return "1" * zeros + (out or ("" if zeros else "1"))
 
           def rpc(method, params):
