@@ -63,7 +63,7 @@ a.tx{color:#D2FF3A;font-weight:600;font-size:14px;text-decoration:none;min-heigh
     <button class="c g" role="radio" aria-checked="false" data-g="defenders"><span class="ic"><span style="font-size:24px">🛡️</span></span><span><div class="gt">Earth Defenders</div><div class="m">Blast space rocks. Protect the Earth.</div></span><span class="rd"></span></button>
     <button class="c g" role="radio" aria-checked="false" data-g="dojo"><span class="ic"><span style="font-size:24px">🥋</span></span><span><div class="gt">Karate Kiddo</div><div class="m">Punch the pole and dodge the sticks.</div></span><span class="rd"></span></button>
     <button class="c g" role="radio" aria-checked="false" data-g="wave"><span class="ic"><span style="font-size:24px">🌊</span></span><span><div class="gt">Neon Waves</div><div class="m">Hold to rise. Release to dive.</div></span><span class="rd"></span></button>
-    <button class="c g" role="radio" aria-checked="false" data-g="2048"><span class="ic"><span style="font-size:21px;font-weight:700">2048</span></span><span><div class="gt">2048</div><div class="m">Swipe to merge tiles. Beat the score.</div></span><span class="rd"></span></button>
+    <button class="c g" role="radio" aria-checked="false" data-g="2048"><span class="ic"><span style="font-size:21px;font-weight:700">2048</span></span><span><div class="gt">Versus 2048</div><div class="m">Swipe to merge tiles. Beat the score.</div></span><span class="rd"></span></button>
   </div>
   <p class="lbl" style="margin-top:4px">Stake per player</p>
   <div class="seg" role="radiogroup" aria-label="Stake"><button class="sg" role="radio" aria-checked="false" data-s="0.01">0.01 SOL</button><button class="sg on" role="radio" aria-checked="true" data-s="0.05">0.05 SOL</button><button class="sg" role="radio" aria-checked="false" data-s="0.1">0.10 SOL</button></div>
@@ -85,7 +85,7 @@ a.tx{color:#D2FF3A;font-weight:600;font-size:14px;text-decoration:none;min-heigh
 <script src="buffer.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
 <script>
-const $=id=>document.getElementById(id),W=solanaWeb3,NAMES={drift:'Drift Boss',defenders:'Earth Defenders',dojo:'Karate Kiddo',wave:'Neon Waves','2048':'2048'},UNIT={drift:'metres',defenders:'points',dojo:'points',wave:'points','2048':'points'};
+const $=id=>document.getElementById(id),W=solanaWeb3,NAMES={drift:'Drift Boss',defenders:'Earth Defenders',dojo:'Karate Kiddo',wave:'Neon Waves','2048':'Versus 2048'},UNIT={drift:'metres',defenders:'points',dojo:'points',wave:'points','2048':'points'};
 let me,cfg,code,played=false,timer,tt;
 const prov=()=>window.phantom&&window.phantom.solana||window.solana;
 const me58=()=>me.toBase58(),short=w=>w.slice(0,4)+'…'+w.slice(-4),f=n=>String(+n.toFixed(4)),sleep=ms=>new Promise(r=>setTimeout(r,ms));
