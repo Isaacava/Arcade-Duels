@@ -120,24 +120,28 @@ jobs:
                   raise SystemExit(f"Expected placeholder program ID missing from {name}")
               path.write_text(content.replace("11111111111111111111111111111111", program_id))
           PY
-          echo "Deploying $PROGRAM_ID"
-          solana program deploy vrf-artifact/target/deploy/duel_vrf.so \
-            --buffer 4sr5A6xTMdbvGgeLuwsHKJmYaitWb7suYcUQQsEsnMfC \
-            --program-id vrf-artifact/target/deploy/duel_vrf-keypair.json \
-            --max-len 172920 \
-            --keypair "$HOME/.config/solana/id.json" \
-            --url https://rpc.magicblock.app/devnet \
-            --max-sign-attempts 50 \
-            --with-compute-unit-price 10000
+          if solana program show "$PROGRAM_ID" --url https://rpc.magicblock.app/devnet >/dev/null 2>&1; then
+            echo "Program $PROGRAM_ID is already deployed; skipping the consumed buffer."
+          else
+            echo "Deploying $PROGRAM_ID"
+            solana program deploy vrf-artifact/target/deploy/duel_vrf.so \
+              --buffer 4sr5A6xTMdbvGgeLuwsHKJmYaitWb7suYcUQQsEsnMfC \
+              --program-id vrf-artifact/target/deploy/duel_vrf-keypair.json \
+              --max-len 172920 \
+              --keypair "$HOME/.config/solana/id.json" \
+              --url https://rpc.magicblock.app/devnet \
+              --max-sign-attempts 50 \
+              --with-compute-unit-price 10000
+          fi
           solana program show "$PROGRAM_ID" --url https://rpc.magicblock.app/devnet
           {
             echo "## MagicBlock VRF Devnet deployment"
             echo
-            echo "- Program ID: `$PROGRAM_ID`"
+            echo "- Program ID: $PROGRAM_ID"
             echo "- Program Explorer: https://explorer.solana.com/address/$PROGRAM_ID?cluster=devnet"
             echo "- MagicBlock VRF: https://explorer.solana.com/address/Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz?cluster=devnet"
             echo
-            echo "Add DUEL_PROGRAM_ID=$PROGRAM_ID to Vercel Production, then redeploy."
+            echo "DUEL_PROGRAM_ID is set in Vercel Production; deploy the latest main branch when the Vercel deployment limit clears."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit the synchronized program ID and IDL
