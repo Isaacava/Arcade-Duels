@@ -47,11 +47,14 @@ jobs:
         run: |
           sh -c "$(curl -sSfL https://release.anza.xyz/v4.3.0/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
-      - name: Install cargo-build-sbf and Anchor CLI 1.2.2
+      - name: Install Anchor CLI 1.2.2
         shell: bash
         run: |
-          cargo install cargo-build-sbf --force --locked
+          # Solana CLI 4.3.0 already installs its matching cargo-build-sbf.
+          # Keep that bundled binary first; cargo-build-sbf refuses to shadow it.
+          export PATH="$HOME/.cargo/bin:$PATH"
           cargo install --git https://github.com/otter-sec/anchor --tag v1.2.2 anchor-cli --locked --force
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: Verify toolchain
         run: |
           solana --version
