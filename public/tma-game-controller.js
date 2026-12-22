@@ -27,6 +27,18 @@ async function inflatePack(url){
   if(!('DecompressionStream' in window))throw new Error('This browser does not support the original game asset format.');
   return await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 }
+let stylePromise=null;
+async function loadTmaStyles(){
+  if(stylePromise)return stylePromise;
+  stylePromise=inflatePack('/telegram-game-css.pack').then(css=>{
+    if(!document.getElementById('telegram-game-source-css')){
+      const style=document.createElement('style');style.id='telegram-game-source-css';style.textContent=css;document.head.appendChild(style);
+    }
+    return true;
+  });
+  try{return await stylePromise;}catch(e){stylePromise=null;throw e;}
+}
+window.loadTmaStyles=loadTmaStyles;
 function injectScript(source){
   return new Promise((resolve,reject)=>{
     const s=document.createElement('script');s.textContent=source;
@@ -38,13 +50,12 @@ async function loadTmaAssets(){
   if(assetsPromise)return assetsPromise;
   assetsPromise=(async()=>{
     const root=qs('#tma-game-root');if(!root)throw new Error('Game overlay is missing.');
-    const [css,markup]=await Promise.all([
-      inflatePack('/telegram-game-css.pack'),
+    const [,markup]=await Promise.all([
+      loadTmaStyles(),
       inflatePack('/telegram-game-pages.pack')
     ]);
-    const style=document.createElement('style');style.id='telegram-game-source-css';style.textContent=css;document.head.appendChild(style);
     const layout=document.createElement('style');layout.id='telegram-game-source-layout';
-    layout.textContent='#tma-game-root .page{display:none}#tma-game-root .page[style*="display: block"]{display:block}#tma-game-root .df-stage,#tma-game-root #sg-play{margin-left:auto;margin-right:auto}#tma-game-root .vs-board{touch-action:none;user-select:none}';
+    layout.textContent='#tma-game-root{position:fixed;inset:0;z-index:30;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);background:var(--bg);color:var(--txt);overflow:hidden;overflow:clip;font-family:Inter,system-ui,sans-serif}#tma-game-root .page{display:none;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 14px 24px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}#tma-game-root .page::-webkit-scrollbar{display:none}#tma-game-root .df-stage,#tma-game-root #sg-play{margin-left:auto;margin-right:auto}#tma-game-root .vs-board{touch-action:none;user-select:none}';
     document.head.appendChild(layout);
     root.innerHTML=markup;
     const [soloRenderer,defendersRenderer]=await Promise.all([
