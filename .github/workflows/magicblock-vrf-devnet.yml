@@ -30,7 +30,7 @@ permissions:
 
 concurrency:
   group: magicblock-vrf-devnet
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
