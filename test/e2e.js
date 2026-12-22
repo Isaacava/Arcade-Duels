@@ -10,7 +10,9 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
     ok(/^[0-9a-f]{6}$/.test(code), 'match created ' + code);
     ok((await api({ action: 'get', code })).status === 'open', 'status open before funding');
     ok((await api({ action: 'submit', code, wallet: a, inputs: [] })).error, 'cannot submit before live');
-    let [, r] = await stake(p1, code, 0.05, cfg); ok(r.ok, 'p1 funded');
+    let [sig1, r] = await stake(p1, code, 0.05, cfg); ok(r.ok, 'p1 funded');
+    const duplicateFund = await api({ action: 'fund', code, wallet: a, sig: sig1 });
+    ok(duplicateFund.ok && duplicateFund.alreadyFunded, 'repeated funding callback is idempotent for the same confirmed signature');
     ok((await api({ action: 'join', code, wallet: b })).ok, 'p2 joined');
     [, r] = await stake(p2, code, 0.05, cfg); ok(r.ok, 'p2 funded');
     const m = await api({ action: 'get', code });
