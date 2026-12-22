@@ -19,6 +19,11 @@ on:
         required: true
         type: boolean
         default: true
+      inspect_buffer:
+        description: "Read-only inspection of the existing funded buffer and previous program account"
+        required: true
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -89,6 +94,93 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  inspect-funded-buffer:
+    name: Inspect funded VRF buffer (read-only)
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.inspect_buffer)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect buffer and previous program accounts via MagicBlock RPC
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64
+          import json
+          import time
+          import urllib.request
+
+          RPC = "https://rpc.magicblock.app/devnet"
+          BUFFER = "4sr5A6xTMdbvGgeLuwsHKJmYaitWb7suYcUQQsEsnMfC"
+          DEPLOYER = "BGxrb7fPDE8hVBzhrwobm4VCXeDqa3CXeCkyxaPa6szN"
+          LAST_PROGRAM = "86WaX2VBSSRmJfFSHueKnDq6ty3rBtGeN3ni4XhUHJeT"
+          LOADER = "BPFLoaderUpgradeab1e11111111111111111111111"
+
+          def b58(data):
+              alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+              n = int.from_bytes(data, "big")
+              out = ""
+              while n:
+                  n, r = divmod(n, 58)
+                  out = alphabet[r] + out
+              zeros = len(data) - len(data.lstrip(b"\\x00"))
+              return "1" * zeros + (out or ("" if zeros else "1"))
+
+          def rpc(method, params):
+              body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+              request = urllib.request.Request(RPC, data=body, headers={"Content-Type": "application/json"})
+              last_error = None
+              for attempt in range(1, 4):
+                  try:
+                      with urllib.request.urlopen(request, timeout=25) as response:
+                          payload = json.loads(response.read())
+                      if "error" in payload:
+                          raise RuntimeError(payload["error"])
+                      return payload["result"]
+                  except Exception as exc:
+                      last_error = exc
+                      if attempt < 3:
+                          time.sleep(3 * attempt)
+              raise RuntimeError("RPC method " + method + " failed: " + str(last_error))
+
+          def inspect(address, label):
+              result = rpc("getAccountInfo", [address, {"encoding": "base64", "commitment": "confirmed"}])
+              value = result.get("value")
+              print("\\n" + label + ": " + address)
+              if value is None:
+                  print("  account: NOT FOUND")
+                  return None
+              raw = base64.b64decode(value["data"][0])
+              owner = value["owner"]
+              print("  owner: " + owner)
+              print("  owner_is_upgradeable_loader: " + str(owner == LOADER))
+              print("  executable: " + str(value["executable"]))
+              print("  lamports: " + str(value["lamports"]))
+              print("  space: " + str(len(raw)))
+              if len(raw) >= 4:
+                  tag = int.from_bytes(raw[:4], "little")
+                  print("  loader_state_tag: " + str(tag))
+                  if tag == 1 and len(raw) >= 5:
+                      option = raw[4]
+                      authority = b58(raw[5:37]) if option == 1 and len(raw) >= 37 else ("none" if option == 0 else "invalid")
+                      print("  buffer_authority: " + authority)
+                      print("  buffer_authority_matches_deployer: " + str(authority == DEPLOYER))
+                      print("  buffer_payload_bytes: " + str(max(0, len(raw) - 37)))
+                  elif tag == 2 and len(raw) >= 36:
+                      programdata = b58(raw[4:36])
+                      print("  programdata_address: " + programdata)
+                      return programdata
+                  elif tag == 3 and len(raw) >= 13:
+                      option = raw[12]
+                      authority = b58(raw[13:45]) if option == 1 and len(raw) >= 45 else ("none" if option == 0 else "invalid")
+                      print("  upgrade_authority: " + authority)
+              return None
+
+          inspect(BUFFER, "FUNDED BUFFER")
+          programdata = inspect(LAST_PROGRAM, "PROGRAM ID FROM FAILED DEPLOY")
+          if programdata:
+              inspect(programdata, "PROGRAM DATA ACCOUNT")
+          balance = rpc("getBalance", [DEPLOYER, {"commitment": "confirmed"}])["value"]
+          print("\\nDEPLOYER BALANCE: " + str(balance) + " lamports (" + str(balance / 1_000_000_000) + " SOL)")
+          PY
   deploy:
     name: Deploy VRF program to Devnet
     if: github.event_name == 'workflow_dispatch' && inputs.deploy
