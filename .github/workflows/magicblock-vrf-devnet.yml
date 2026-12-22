@@ -99,8 +99,47 @@ jobs:
             exit 1
           fi
           mkdir -p "$HOME/.config/solana"
-          printf '%s' "$DEVNET_DEPLOYER_KEYPAIR" > "$HOME/.config/solana/id.json"
-          chmod 600 "$HOME/.config/solana/id.json"
+          # Accept either Solana's JSON byte-array keypair or Phantom's Base58
+          # exported private key. Convert only on this ephemeral GitHub runner.
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import sys
+
+          raw = os.environ["DEVNET_DEPLOYER_KEYPAIR"].strip()
+          if not raw:
+              sys.exit("::error::DEVNET_DEPLOYER_KEYPAIR is empty.")
+
+          try:
+              parsed = json.loads(raw)
+          except json.JSONDecodeError:
+              parsed = None
+
+          if isinstance(parsed, list):
+              if len(parsed) != 64 or any(type(x) is not int or x < 0 or x > 255 for x in parsed):
+                  sys.exit("::error::JSON keypair must contain exactly 64 byte values.")
+              secret = bytes(parsed)
+          else:
+              alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+              number = 0
+              try:
+                  for char in raw:
+                      number = number * 58 + alphabet.index(char)
+              except ValueError:
+                  sys.exit("::error::Keypair is neither a valid JSON byte array nor a Base58 private key.")
+
+              decoded = number.to_bytes((number.bit_length() + 7) // 8, "big")
+              leading_zeroes = len(raw) - len(raw.lstrip("1"))
+              secret = (b"\\x00" * leading_zeroes) + decoded
+              if len(secret) != 64:
+                  sys.exit(f"::error::Base58 private key decoded to {len(secret)} bytes; expected 64.")
+
+          path = pathlib.Path.home() / ".config/solana/id.json"
+          path.write_text(json.dumps(list(secret)), encoding="utf-8")
+          path.chmod(0o600)
+          print("Deployer keypair format validated and configured.")
+          PY
           solana-keygen pubkey "$HOME/.config/solana/id.json"
           solana config set --url https://api.devnet.solana.com --keypair "$HOME/.config/solana/id.json"
           solana balance
