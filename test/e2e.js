@@ -15,6 +15,8 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
     ok(duplicateFund.ok && duplicateFund.alreadyFunded, 'repeated funding callback is idempotent for the same confirmed signature');
     ok((await api({ action: 'join', code, wallet: b })).ok, 'p2 joined');
     [, r] = await stake(p2, code, 0.05, cfg); ok(r.ok, 'p2 funded');
+    const duplicateAfterLive = await api({ action: 'fund', code, wallet: a, sig: sig1 });
+    ok(duplicateAfterLive.ok && duplicateAfterLive.alreadyFunded, 'same confirmed stake remains idempotent after opponent funding starts the match');
     const m = await api({ action: 'get', code });
     ok(m.status === 'live' && Number.isInteger(m.seed) && m.seedSource === 'server', 'live with seed (' + m.seedSource + ')');
     const before = await bal(p1);
