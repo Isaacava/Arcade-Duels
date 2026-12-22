@@ -172,7 +172,7 @@ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{$('stake').value
 summary();
 
 if(!prov()){$('openph').href='https://phantom.app/ul/browse/'+encodeURIComponent(location.href)+'?ref='+encodeURIComponent(location.origin);$('openph').hidden=false;$('phnote').textContent='No wallet detected in this browser. Open the page inside Phantom.'}
-$('conn').onclick=()=>busy($('conn'),'Connecting…',async()=>{if(!prov())throw new Error('No Solana wallet found. Tap "Open in Phantom app" (or install the Phantom extension on desktop).');me=(await prov().connect()).publicKey;cfg=await api({action:'config'});$('walTxt').textContent=short(me58())+' · Devnet';$('connect').hidden=true;$('lobby').hidden=false;$('appnav').hidden=false;showPage('play')});
+$('conn').onclick=()=>busy($('conn'),'Connecting…',async()=>{if(!prov())throw new Error('No Solana wallet found. Tap "Open in Phantom app" (or install the Phantom extension on desktop).');me=(await prov().connect()).publicKey;cfg=await api({action:'config'});if(window.loadTmaStyles)await loadTmaStyles();$('walTxt').textContent=short(me58())+' · Devnet';$('connect').hidden=true;$('lobby').hidden=false;$('appnav').hidden=false;showPage('play')});
 async function stakeIn(c,s){
   const conn=new W.Connection(W.clusterApiUrl('devnet'),'confirmed');
   const tx=new W.Transaction().add(W.SystemProgram.transfer({fromPubkey:me,toPubkey:new W.PublicKey(cfg.escrow),lamports:Math.round(s*1e9)}));
