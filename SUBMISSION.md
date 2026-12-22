@@ -16,6 +16,7 @@ The current game lineup is Drift Boss, Earth Defenders, Karate Kiddo, Neon Waves
 - **Project-specific VRF request and callback proof:** https://explorer.solana.com/tx/3wErGi5C3jxi1MaD5gr2Sa4mQBTbAvqQpKJdrgSpHWYAMfAHj2wXLhRQaxenbwDyjCZuS6DqFeJYtydZYwsxmbHG?cluster=devnet
 - **Two-wallet payout transaction:** https://explorer.solana.com/tx/52r7UHaF3RrZe25W7HCTkjshYWbfpuTTZDmWA3i4CNPD2rGRWhwCzh2e9SJ8aKUGN6hBJpLifrBbKX6DWWpwjQ4M?cluster=devnet
 - **Automated Devnet proof run:** https://github.com/Isaacava/Arcade-Duels/actions/runs/51019612375
+- **Full integration test run:** https://github.com/Isaacava/Arcade-Duels/actions/runs/51020359976
 
 ## Pitch
 
