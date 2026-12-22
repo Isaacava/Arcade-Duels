@@ -1,0 +1,130 @@
+name: MagicBlock VRF (Devnet)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Anchor.toml"
+      - "Cargo.toml"
+      - "programs/duel_vrf/**"
+      - ".github/workflows/magicblock-vrf-devnet.yml"
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Build and deploy the VRF program to Solana Devnet"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: magicblock-vrf-devnet
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Anchor VRF program
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Solana CLI
+        shell: bash
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v3.1.10/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Install Anchor 1.0.2
+        shell: bash
+        run: |
+          cargo install --git https://github.com/otter-sec/anchor avm --locked --force
+          echo "$HOME/.avm/bin" >> "$GITHUB_PATH"
+          avm install 1.0.2
+          avm use 1.0.2
+      - name: Verify toolchain
+        run: |
+          solana --version
+          anchor --version
+          rustc --version
+      - name: Build VRF program and IDL
+        run: anchor build
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: duel-vrf-devnet-build
+          path: |
+            target/deploy/duel_vrf.so
+            target/idl/duel_vrf.json
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy VRF program to Devnet
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Solana CLI
+        shell: bash
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v3.1.10/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Install Anchor 1.0.2
+        shell: bash
+        run: |
+          cargo install --git https://github.com/otter-sec/anchor avm --locked --force
+          echo "$HOME/.avm/bin" >> "$GITHUB_PATH"
+          avm install 1.0.2
+          avm use 1.0.2
+      - name: Configure deployer wallet
+        env:
+          DEVNET_DEPLOYER_KEYPAIR: ${{ secrets.DEVNET_DEPLOYER_KEYPAIR }}
+        shell: bash
+        run: |
+          if [ -z "$DEVNET_DEPLOYER_KEYPAIR" ]; then
+            echo "::error::Add DEVNET_DEPLOYER_KEYPAIR in GitHub Settings > Secrets and variables > Actions. It must be the JSON byte-array keypair for a dedicated Devnet deployer wallet with sufficient SOL."
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/solana"
+          printf '%s' "$DEVNET_DEPLOYER_KEYPAIR" > "$HOME/.config/solana/id.json"
+          chmod 600 "$HOME/.config/solana/id.json"
+          solana-keygen pubkey "$HOME/.config/solana/id.json"
+          solana config set --url https://api.devnet.solana.com --keypair "$HOME/.config/solana/id.json"
+          solana balance
+      - name: Sync program address, rebuild, and deploy
+        shell: bash
+        run: |
+          anchor keys sync
+          anchor build
+          anchor deploy --provider.cluster devnet --provider.wallet "$HOME/.config/solana/id.json"
+          cp target/idl/duel_vrf.json lib/duel_vrf.json
+          PROGRAM_ID="$(solana address -k target/deploy/duel_vrf-keypair.json)"
+          echo "PROGRAM_ID=$PROGRAM_ID" >> "$GITHUB_ENV"
+          {
+            echo "## MagicBlock VRF Devnet deployment"
+            echo
+            echo "- Program ID: `$PROGRAM_ID`"
+            echo "- Program account: https://explorer.solana.com/address/$PROGRAM_ID?cluster=devnet"
+            echo "- VRF program: https://explorer.solana.com/address/Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz?cluster=devnet"
+            echo
+            echo "Next: set `DUEL_PROGRAM_ID=$PROGRAM_ID` in the Vercel production environment, then redeploy."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit generated program ID and IDL
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Anchor.toml programs/duel_vrf/src/lib.rs lib/duel_vrf.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Deploy MagicBlock VRF program to Solana Devnet"
+            git push origin HEAD:main
+          fi
