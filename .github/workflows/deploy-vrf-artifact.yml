@@ -1,0 +1,154 @@
+name: Deploy built MagicBlock VRF artifact
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/deploy-vrf-artifact.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: magicblock-vrf-artifact-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy verified sBPFv3 artifact to Devnet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download the already-verified Anchor build
+        uses: actions/download-artifact@v4
+        with:
+          name: duel-vrf-devnet-build
+          run-id: 51015337400
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: .
+
+      - name: Verify artifact and program identity
+        shell: bash
+        run: |
+          test -s target/deploy/duel_vrf.so
+          test -s target/deploy/duel_vrf-keypair.json
+          test -s target/idl/duel_vrf.json
+          PROGRAM_ID="$(solana-keygen pubkey target/deploy/duel_vrf-keypair.json 2>/dev/null || true)"
+          if [ -z "$PROGRAM_ID" ]; then
+            python3 - <<'PY'
+          import json
+          import base64
+          import hashlib
+          from nacl.signing import SigningKey
+          data=json.load(open("target/deploy/duel_vrf-keypair.json"))
+          print("Keypair JSON bytes:", len(data))
+          PY
+            exit 1
+          fi
+          IDL_ID="$(python3 -c 'import json; print(json.load(open("target/idl/duel_vrf.json"))["address"])')"
+          test "$PROGRAM_ID" = "$IDL_ID"
+          echo "PROGRAM_ID=$PROGRAM_ID" >> "$GITHUB_ENV"
+          echo "Verified build program ID: $PROGRAM_ID"
+
+      - name: Install Solana CLI
+        shell: bash
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.3.0/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      - name: Configure deployer wallet
+        env:
+          DEVNET_DEPLOYER_KEYPAIR: ${{ secrets.DEVNET_DEPLOYER_KEYPAIR }}
+        shell: bash
+        run: |
+          if [ -z "$DEVNET_DEPLOYER_KEYPAIR" ]; then
+            echo "::error::DEVNET_DEPLOYER_KEYPAIR secret is missing."
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/solana"
+          python3 - <<'PY'
+          import json, os, pathlib, sys
+          raw=os.environ["DEVNET_DEPLOYER_KEYPAIR"].strip()
+          try:
+              value=json.loads(raw)
+          except json.JSONDecodeError:
+              value=None
+          if isinstance(value,list):
+              if len(value)!=64 or any(type(x) is not int or x<0 or x>255 for x in value):
+                  sys.exit("Invalid JSON keypair: expected 64 bytes")
+              secret=bytes(value)
+          else:
+              alphabet="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+              number=0
+              try:
+                  for char in raw: number=number*58+alphabet.index(char)
+              except ValueError:
+                  sys.exit("Keypair is neither a JSON byte array nor Base58")
+              decoded=number.to_bytes((number.bit_length()+7)//8,"big")
+              secret=b"\x00"*(len(raw)-len(raw.lstrip("1")))+decoded
+              if len(secret)!=64: sys.exit("Base58 keypair must decode to 64 bytes")
+          path=pathlib.Path.home()/".config/solana/id.json"
+          path.write_text(json.dumps(list(secret)))
+          path.chmod(0o600)
+          PY
+          DEPLOYER="$(solana-keygen pubkey "$HOME/.config/solana/id.json")"
+          echo "Deployer: $DEPLOYER"
+          solana config set --url https://rpc.magicblock.app/devnet --keypair "$HOME/.config/solana/id.json"
+          echo "Initial deployer balance:"
+          solana balance
+
+      - name: Request Devnet top-up if deployer is below deployment reserve
+        shell: bash
+        run: |
+          BALANCE="$(solana balance --url https://rpc.magicblock.app/devnet | awk '{print $1}')"
+          if awk "BEGIN { exit !($BALANCE < 1.5) }"; then
+            echo "Requesting a 1 SOL Devnet faucet top-up for the deployer."
+            DEPLOYER="$(solana-keygen pubkey "$HOME/.config/solana/id.json")"
+            solana airdrop 1 "$DEPLOYER" --url https://api.devnet.solana.com --commitment confirmed || true
+          fi
+          echo "Deployer balance before deployment:"
+          solana balance --url https://rpc.magicblock.app/devnet
+
+      - name: Install the generated IDL and deploy with the funded buffer
+        shell: bash
+        run: |
+          cp target/idl/duel_vrf.json lib/duel_vrf.json
+          PROGRAM_ID="$(solana address -k target/deploy/duel_vrf-keypair.json)"
+          test "$PROGRAM_ID" = "$(python3 -c 'import json; print(json.load(open("lib/duel_vrf.json"))["address"])')"
+          echo "Deploying $PROGRAM_ID"
+          solana program deploy target/deploy/duel_vrf.so \
+            --buffer 4sr5A6xTMdbvGgeLuwsHKJmYaitWb7suYcUQQsEsnMfC \
+            --program-id target/deploy/duel_vrf-keypair.json \
+            --keypair "$HOME/.config/solana/id.json" \
+            --url https://rpc.magicblock.app/devnet \
+            --max-sign-attempts 50 \
+            --with-compute-unit-price 10000
+          solana program show "$PROGRAM_ID" --url https://rpc.magicblock.app/devnet
+          {
+            echo "## MagicBlock VRF Devnet deployment"
+            echo
+            echo "- Program ID: `$PROGRAM_ID`"
+            echo "- Program Explorer: https://explorer.solana.com/address/$PROGRAM_ID?cluster=devnet"
+            echo "- MagicBlock VRF: https://explorer.solana.com/address/Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz?cluster=devnet"
+            echo
+            echo "Add DUEL_PROGRAM_ID=$PROGRAM_ID to Vercel Production, then redeploy."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit the synchronized program ID and IDL
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git pull --rebase origin main
+          git add Anchor.toml programs/duel_vrf/src/lib.rs lib/duel_vrf.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Record deployed MagicBlock VRF program ID and IDL"
+            git push origin HEAD:main
+          fi
