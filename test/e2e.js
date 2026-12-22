@@ -10,10 +10,10 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
     ok(/^[0-9a-f]{6}$/.test(code), 'match created ' + code);
     ok((await api({ action: 'get', code })).status === 'open', 'status open before funding');
     ok((await api({ action: 'submit', code, wallet: a, inputs: [] })).error, 'cannot submit before live');
+    ok((await api({ action: 'join', code, wallet: b })).ok, 'p2 joined');
     let [sig1, r] = await stake(p1, code, 0.05, cfg); ok(r.ok, 'p1 funded');
     const duplicateFund = await api({ action: 'fund', code, wallet: a, sig: sig1 });
     ok(duplicateFund.ok && duplicateFund.alreadyFunded, 'repeated funding callback is idempotent for the same confirmed signature');
-    ok((await api({ action: 'join', code, wallet: b })).ok, 'p2 joined');
     [, r] = await stake(p2, code, 0.05, cfg); ok(r.ok, 'p2 funded');
     const duplicateAfterLive = await api({ action: 'fund', code, wallet: a, sig: sig1 });
     ok(duplicateAfterLive.ok && duplicateAfterLive.alreadyFunded, 'same confirmed stake remains idempotent after opponent funding starts the match');
@@ -36,8 +36,8 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
   {
     const a = p1.publicKey.toBase58(), b = p2.publicKey.toBase58();
     const { code } = await api({ action: 'create', wallet: a, game: '2048', stake: 0.01 });
-    await stake(p1, code, 0.01, cfg);
     await api({ action: 'join', code, wallet: b });
+    await stake(p1, code, 0.01, cfg);
     await stake(p2, code, 0.01, cfg);
     const match = await api({ action: 'get', code });
     ok(match.status === 'live' && match.game === '2048' && match.seed === undefined,
