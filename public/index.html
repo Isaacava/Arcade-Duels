@@ -239,7 +239,7 @@ async function play(m){
     cv.setPointerCapture(e.pointerId);
     if(gm==='dojo')qu.push(Math.min(1,(e.offsetX/cv.clientWidth*2)|0));
     else if(gm==='2048')swipe=[e.clientX,e.clientY];
-    else if(gm==='defenders'){const p=e.offsetX/cv.clientWidth;qu.push(p<.34?1:p>.66?2:3);}
+    else if(gm==='defenders'){const p=e.offsetX/cv.clientWidth;qu.push(p<.34?4:p>.66?5:3);}
     else qu.push(1);
   };
   cv.onpointerup=e=>{
@@ -249,7 +249,7 @@ async function play(m){
   cv.onpointercancel=()=>{swipe=null;if(gm==='defenders'||gm==='drift'||gm==='wave')qu.push(0)};
   const keyHandler=e=>{
     if(gm==='2048'){const map={ArrowLeft:0,ArrowRight:1,ArrowUp:2,ArrowDown:3};if(map[e.key]!==undefined){e.preventDefault();qu.push(map[e.key]);}}
-    if(gm==='defenders'){const map={ArrowLeft:1,a:1,ArrowRight:2,d:2,' ':3};if(map[e.key]!==undefined){e.preventDefault();qu.push(map[e.key]);}}
+    if(gm==='defenders'){const map={ArrowLeft:4,a:4,ArrowRight:5,d:5,' ':3};if(map[e.key]!==undefined){e.preventDefault();qu.push(map[e.key]);}}
   };
   window.addEventListener('keydown',keyHandler);
   const loop=now=>{acc+=Math.min(100,now-prev);prev=now;
