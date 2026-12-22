@@ -131,7 +131,7 @@ a.tx{color:#D2FF3A;font-weight:600;font-size:14px;text-decoration:none;min-heigh
 <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),W=solanaWeb3,NAMES={drift:'Drift Boss',wave:'Neon Waves',ninja:'Ninja Chop'},UNIT={drift:'metres',wave:'points',ninja:'cuts'};
-let me,cfg,code,played=false,timer,tt;
+let me,cfg,code,played=false,timer,tt,queueTimer,queueGame,queueStake,queueChecking=false;
 const prov=()=>window.phantom&&window.phantom.solana||window.solana;
 const me58=()=>me.toBase58(),short=w=>w.slice(0,4)+'…'+w.slice(-4),f=n=>String(+n.toFixed(4)),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const api=b=>fetch('/api/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);return j});
@@ -140,13 +140,13 @@ async function busy(btn,label,fn){const t=btn.textContent;btn.disabled=true;btn.
 const sign=async a=>{const{signature}=await prov().signMessage(new TextEncoder().encode('duel:'+code+':'+a),'utf8');return btoa(String.fromCharCode(...signature))};
 
 /* ---------- lobby ---------- */
-function summary(){const s=+$('stake').value;$('pot').textContent=f(s*2)+' SOL';$('win').textContent=f(s*1.8)+' SOL';$('create').textContent='Stake '+f(s)+' SOL & create duel'}
+function summary(){const s=+$('stake').value;$('pot').textContent=f(s*2)+' SOL';$('win').textContent=f(s*1.8)+' SOL';$('create').textContent='Find random opponent · '+f(s)+' SOL'}
 document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{$('game').value=b.dataset.g;document.querySelectorAll('[data-g]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)})});
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{$('stake').value=b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)});summary()});
 summary();
-const q=new URLSearchParams(location.search).get('join');if(q)$('code').value=q;
+
 if(!prov()){$('openph').href='https://phantom.app/ul/browse/'+encodeURIComponent(location.href)+'?ref='+encodeURIComponent(location.origin);$('openph').hidden=false;$('phnote').textContent='No wallet detected in this browser. Open the page inside Phantom.'}
-$('conn').onclick=()=>busy($('conn'),'Connecting…',async()=>{if(!prov())throw new Error('No Solana wallet found. Tap "Open in Phantom app" (or install the Phantom extension on desktop).');me=(await prov().connect()).publicKey;cfg=await api({action:'config'});$('walTxt').textContent=short(me58())+' · Devnet';$('connect').hidden=true;$('lobby').hidden=false});
+$('conn').onclick=()=>busy($('conn'),'Connecting…',async()=>{if(!prov())throw new Error('No Solana wallet found. Tap "Open in Phantom app" (or install the Phantom extension on desktop).');me=(await prov().connect()).publicKey;cfg=await api({action:'config'});$('walTxt').textContent=short(me58())+' · Devnet';$('connect').hidden=true;$('lobby').hidden=false;$('appnav').hidden=false;showPage('play')});
 async function stakeIn(c,s){
   const conn=new W.Connection(W.clusterApiUrl('devnet'),'confirmed');
   const tx=new W.Transaction().add(W.SystemProgram.transfer({fromPubkey:me,toPubkey:new W.PublicKey(cfg.escrow),lamports:Math.round(s*1e9)}));
@@ -156,10 +156,60 @@ async function stakeIn(c,s){
   let err;for(let i=0;i<6;i++){try{return await api({action:'fund',code:c,wallet:me58(),sig:signature})}catch(e){err=e;if(!/not found/.test(e.message))throw e;await sleep(1500)}}
   throw err;
 }
-function enter(c){code=c;played=false;$('connect').hidden=$('lobby').hidden=true;$('info').hidden=false;clearInterval(timer);refresh();timer=setInterval(refresh,2000)}
-const createDuel=(game,s)=>async()=>{const{code:c}=await api({action:'create',wallet:me58(),stake:s,game});await stakeIn(c,s);enter(c)};
-$('create').onclick=()=>busy($('create'),'Confirm in your wallet…',createDuel($('game').value,+$('stake').value));
-$('join').onclick=()=>busy($('join'),'Joining…',async()=>{const c=$('code').value.trim(),m=await api({action:'get',code:c});await api({action:'join',code:c,wallet:me58()});await stakeIn(c,m.stake);enter(c)});
+const appPages=['lobby','historyPage','leaderboardPage','profilePage','searching','info'];
+function hidePages(){for(const id of appPages)$(id).hidden=true}
+async function showPage(page){
+  clearInterval(queueTimer);queueTimer=null;hidePages();$('appnav').hidden=false;
+  const map={play:'lobby',history:'historyPage',leaderboard:'leaderboardPage',profile:'profilePage'};
+  const id=map[page]||'lobby';$(id).hidden=false;
+  document.querySelectorAll('.appnav-btn').forEach(b=>b.classList.toggle('active',b.id==='nav-'+page));
+  if(page==='history')await loadHistory();
+  if(page==='leaderboard')await loadLeaderboard();
+  if(page==='profile')await loadProfile();
+}
+$('nav-play').onclick=()=>showPage('play');
+$('nav-history').onclick=()=>showPage('history');
+$('nav-leaderboard').onclick=()=>showPage('leaderboard');
+$('nav-profile').onclick=()=>showPage('profile');
+function enter(c){code=c;played=false;clearInterval(queueTimer);queueTimer=null;hidePages();$('appnav').hidden=true;$('info').hidden=false;clearInterval(timer);refresh();timer=setInterval(refresh,2000)}
+async function matched(c){
+  clearInterval(queueTimer);queueTimer=null;enter(c);
+  try{
+    const m=await api({action:'get',code:c});
+    const mine=m.players.find(p=>p.wallet===me58());
+    if(mine&&!mine.funded)await stakeIn(c,m.stake);
+    await refresh();
+  }catch(e){toast('Opponent found. Your stake was not sent: '+e.message);await refresh()}
+}
+async function checkQueue(){
+  if(queueChecking||!me)return;
+  queueChecking=true;
+  try{
+    const r=await api({action:'queue-status',wallet:me58()});
+    if(r.status==='matched'&&r.code){$('searchStatus').textContent='Opponent found. Preparing your duel…';await matched(r.code)}
+    else if(r.status==='idle'){
+      clearInterval(queueTimer);queueTimer=null;hidePages();$('lobby').hidden=false;$('appnav').hidden=false;
+      toast('Your queue entry expired. Search again.');
+    }
+  }catch(e){toast(e.message)}
+  finally{queueChecking=false}
+}
+async function findRandomOpponent(game,stake){
+  queueGame=game;queueStake=stake;clearInterval(timer);clearInterval(queueTimer);code=null;
+  hidePages();$('appnav').hidden=true;$('searching').hidden=false;
+  $('searchGameName').textContent=NAMES[game];$('searchStake').textContent=f(stake)+' SOL';
+  $('searchStatus').textContent='Waiting for another player…';
+  const r=await api({action:'queue',wallet:me58(),game,stake});
+  if(r.status==='matched'&&r.code){await matched(r.code);return}
+  queueTimer=setInterval(checkQueue,1800);
+}
+$('create').onclick=()=>busy($('create'),'Finding opponent…',()=>findRandomOpponent($('game').value,+$('stake').value));
+$('cancelQueue').onclick=async()=>{
+  clearInterval(queueTimer);queueTimer=null;
+  try{await api({action:'leave-queue',wallet:me58()})}catch(e){toast(e.message)}
+  hidePages();$('lobby').hidden=false;$('appnav').hidden=false;showPage('play');
+};
+function createDuel(game,stake){return()=>findRandomOpponent(game,stake)}
 
 /* ---------- match screens ---------- */
 const hdr=(m)=>`<div class="top"><span class="logo">Duel ${m.code}</span><span class="wal">${NAMES[m.game]} · ${f(m.stake)} SOL</span></div>`;
