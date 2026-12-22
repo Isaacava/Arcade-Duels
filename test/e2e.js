@@ -3,7 +3,7 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
   const cfg = await api({ action: 'config' }); console.log('escrow', cfg.escrow);
   const p1 = W.Keypair.generate(), p2 = W.Keypair.generate();
   await fund(p1, 3); await fund(p2, 3);
-  for (const game of ['drift', 'wave', 'ninja']) {
+  for (const game of ['drift', 'defenders', 'dojo', 'wave']) {
     console.log('\n== duel:', game);
     const a = p1.publicKey.toBase58(), b = p2.publicKey.toBase58();
     const { code } = await api({ action: 'create', wallet: a, game, stake: 0.05 });
@@ -27,6 +27,47 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
     ok(f.players.find(p => p.wallet === a).score === expected, 'server score matches replay');
     const gain = (await bal(p1)) - before;
     ok(Math.abs(gain - 0.09) < 0.001, 'p1 received 90% of pot: +' + gain.toFixed(4) + ' SOL');
+  }
+  console.log('\n== Versus 2048 server-authoritative duel');
+  {
+    const a = p1.publicKey.toBase58(), b = p2.publicKey.toBase58();
+    const { code } = await api({ action: 'create', wallet: a, game: '2048', stake: 0.01 });
+    await stake(p1, code, 0.01, cfg);
+    await api({ action: 'join', code, wallet: b });
+    await stake(p2, code, 0.01, cfg);
+    const match = await api({ action: 'get', code });
+    ok(match.status === 'live' && match.game === '2048' && match.seed === undefined,
+      '2048 match is live without exposing the server seed');
+    const start1 = await api({ action: '2048-start', code, wallet: a });
+    const start2 = await api({ action: '2048-start', code, wallet: b });
+    ok(start1.ok && start2.ok, 'both players receive original 2048 game boards');
+    ok(JSON.stringify(start1.attempt.board) === JSON.stringify(start2.attempt.board),
+      'both players start from the same seeded board');
+    const directions = ['L','U','R','D','L','D','R','U','L','D','R','U'];
+    async function makeMoves(wallet) {
+      let attempt = (await api({ action: '2048-start', code, wallet })).attempt;
+      for (const dir of directions) {
+        await sleep(75);
+        const res = await api({
+          action: '2048-move', code, wallet, dir, seq: attempt.moves
+        });
+        ok(!res.error, wallet === a ? 'p1 2048 move accepted' : 'p2 2048 move accepted');
+        if (res.attempt) attempt = res.attempt;
+        if (attempt.status === 'finished') break;
+      }
+      return attempt;
+    }
+    const aRun = await makeMoves(a), bRun = await makeMoves(b);
+    ok(aRun.moves > 0 && bRun.moves > 0, 'both players made valid 2048 moves');
+    ok(aRun.score === bRun.score && JSON.stringify(aRun.board) === JSON.stringify(bRun.board),
+      'same move sequence and seed produce the same board and score');
+    ok((await api({ action: '2048-finish', code, wallet: a, reason: 'manual' })).ok, 'p1 locks their 2048 score');
+    ok((await api({ action: '2048-finish', code, wallet: b, reason: 'manual' })).ok, 'p2 locks their 2048 score');
+    const finished = await api({ action: 'get', code });
+    ok(finished.status === 'done' && finished.winner === null,
+      'equal Versus 2048 scores settle as a draw');
+    ok(finished.players.every(p => p.score === aRun.score),
+      'server stored authoritative final tile scores for both players');
   }
   console.log('\n== tie refunds');
   { const a = p1.publicKey.toBase58(), b = p2.publicKey.toBase58();
