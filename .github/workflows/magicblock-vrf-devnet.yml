@@ -108,7 +108,7 @@ jobs:
           import time
           import urllib.request
 
-          RPC = "https://rpc.magicblock.app/devnet"
+          RPC = "https://api.devnet.solana.com"
           BUFFER = "4sr5A6xTMdbvGgeLuwsHKJmYaitWb7suYcUQQsEsnMfC"
           DEPLOYER = "BGxrb7fPDE8hVBzhrwobm4VCXeDqa3CXeCkyxaPa6szN"
           LAST_PROGRAM = "86WaX2VBSSRmJfFSHueKnDq6ty3rBtGeN3ni4XhUHJeT"
