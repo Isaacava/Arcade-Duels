@@ -1,12 +1,14 @@
 # Arcade Duels (Solana Blitz v11)
-Staked 1v1 skill duels with the original three games: Drift Boss, Neon Waves, and Ninja Chop. Players are randomly paired with someone who selected the same game and stake, each stakes devnet SOL into escrow, both play the same seeded run, and the server replays the input log before paying the winner 90% of the pot (tie = refund).
+Staked 1v1 skill duels with Drift Boss and four games ported from the Telegram Mini App source: Earth Defenders, Karate Kiddo, Neon Waves (Space Waves), and Versus 2048. Players are randomly paired with someone who selected the same game and stake. The original Telegram game pages, styles, canvas renderers, and gameplay engines are loaded for the four added games; the server replays the action log for the three score-replay games and authoritatively processes every Versus 2048 move. Winners receive 90% of the pot; ties refund both stakes.
 
 ## Games
 - **Drift Boss:** hold to turn and stay on the zigzag road.
-- **Neon Waves:** hold to rise and thread the corridor.
-- **Ninja Chop:** tap the lane to cut falling sticks.
+- **Earth Defenders:** the original Telegram Mini App shooter, including its canvas, asteroids, waves, bosses, drops, controls, and effects.
+- **Karate Kiddo:** the original Telegram Mini App pole-and-block reflex game, including stick hazards, power-up lamps, and timer.
+- **Neon Waves / Space Waves:** the original endless landscape tunnel game, with its source landscape/portrait handling, hazards, stars, and renderer.
+- **Versus · 2048:** the original seeded 4×4 board and merge rules, with server-authoritative move validation and score settlement.
 
-The game simulation and original canvas renderers remain in `public/games.js` and `public/index.html`.
+The four added games use the original Telegram Mini App markup, styles, canvas renderers, and engine files. Globe Run and Board Adventure are not offered.
 
 ## Player features
 - Random 1v1 matchmaking by game and stake.
@@ -49,4 +51,4 @@ Not yet implemented: moving the gameplay simulation itself onto an Ephemeral Rol
 - `claim`: cancels an open match (refund), forfeits to the player who finished if the other never plays within the match's configured live window (`LIVE_MS`), refunds both if nobody plays, and retries failed payouts without double-paying.
 
 ## Tests
-`test/run-all.sh` boots MongoDB + a local `solana-test-validator`, then runs: API duels for the three original games, random matchmaking, and real SOL transfers/payouts (`e2e.js`), timeouts/cancel/VRF fallback/payout retry (`e2e2.js`), and the real page in jsdom with a mock Phantom wallet (`ui.js`). Needs `mongod` and `solana-test-validator` on your machine; `npm i` first.
+`test/run-all.sh` boots MongoDB + a local `solana-test-validator`, then runs: Drift Boss, Earth Defenders, Karate Kiddo, Neon Waves, Versus 2048, random matchmaking, and real SOL transfers/payouts (`e2e.js`), timeouts/cancel/VRF fallback/payout retry (`e2e2.js`), and the real page in jsdom with a mock Phantom wallet (`ui.js`). Needs `mongod` and `solana-test-validator` on your machine; `npm i` first.
