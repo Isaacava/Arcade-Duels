@@ -1,0 +1,31 @@
+name: Game engine replay tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "public/games.js"
+      - "public/*-engine.js"
+      - "test/game-engines.js"
+      - ".github/workflows/games-ci.yml"
+  pull_request:
+    paths:
+      - "public/games.js"
+      - "public/*-engine.js"
+      - "test/game-engines.js"
+      - ".github/workflows/games-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  replay-validation:
+    name: Verify deterministic game replays
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test all five games
+        run: node test/game-engines.js
