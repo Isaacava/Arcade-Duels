@@ -76,7 +76,7 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
   console.log('\n== tie refunds');
   { const a = p1.publicKey.toBase58(), b = p2.publicKey.toBase58();
     const { code } = await api({ action: 'create', wallet: a, game: 'wave', stake: 0.01 });
-    await stake(p1, code, 0.01, cfg); await api({ action: 'join', code, wallet: b }); await stake(p2, code, 0.01, cfg);
+    await api({ action: 'join', code, wallet: b }); await stake(p1, code, 0.01, cfg); await stake(p2, code, 0.01, cfg);
     const m = await api({ action: 'get', code }); const b1 = await bal(p1), b2 = await bal(p2);
     await api({ action: 'submit', code, wallet: a, inputs: [] }); await api({ action: 'submit', code, wallet: b, inputs: [] });
     const f = await api({ action: 'get', code });
