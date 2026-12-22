@@ -63,7 +63,9 @@ const ready = async P => { await sleep(300); P.el('conn').click(); return until(
     ok(A.text('info').includes('+0.018 SOL') && /explorer\.solana\.com\/tx\//.test(A.el('info').innerHTML), 'winner sees +0.018 SOL and an explorer link');
     ok(B.text('info').includes('−0.01 SOL') && B.el('rematch') && B.el('back'), 'loser sees stake lost, rematch + back buttons');
     const f = await api({ action: 'get', code });
-    ok(f.status === 'done' && f.players[0].score > f.players[1].score, `server settled: ${f.players[0].score} vs ${f.players[1].score}`);
+    const scoreA = f.players.find(p => p.wallet === aWallet)?.score;
+    const scoreB = f.players.find(p => p.wallet !== aWallet)?.score;
+    ok(f.status === 'done' && scoreA > scoreB, `server settled: wallet A ${scoreA} vs wallet B ${scoreB}`);
     ok(A.errs.length + B.errs.length === 0, 'no page errors/alerts ' + JSON.stringify([...A.errs, ...B.errs].slice(0, 3)));
     A.el('back').click();
     ok(await until(() => !A.el('appnav').hidden, 5000), 'player can return to main navigation');
@@ -74,7 +76,7 @@ const ready = async P => { await sleep(300); P.el('conn').click(); return until(
     A.el('nav-leaderboard').click();
     ok(await until(() => A.text('leaderboardList').length > 0, 15000), 'leaderboard page loads');
     A.el('nav-play').click();
-    A.w.close(); B.w.close();
+    await sleep(300); A.w.close(); B.w.close();
   }
   console.log('\n== UI random queue cancellation');
   const A = page(k1); await ready(A); A.el('create').click();
