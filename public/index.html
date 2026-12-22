@@ -215,23 +215,26 @@ function createDuel(game,stake){return()=>findRandomOpponent(game,stake)}
 const hdr=(m)=>`<div class="top"><span class="logo">Duel ${m.code}</span><span class="wal">${NAMES[m.game]} · ${f(m.stake)} SOL</span></div>`;
 const step=(s,t)=>`<div class="st"><span class="ring ${s}"></span><span${s==='done'||s==='act'?'':' class="m" style="font-size:15px"'}>${t}</span></div>`;
 function waiting(m,mine,opp){
-  const live=m.status==='live',seeding=m.status==='seeding';
+  const live=m.status==='live',seeding=m.status==='seeding',paired=!!opp;
+  const readyCard=paired?'<div class="c" style="padding:16px;display:flex;flex-direction:column;gap:6px"><p class="lbl">'+(live?'Game ready':'Opponent found')+'</p><div class="gt" style="font-size:19px">'+NAMES[m.game]+'</div><div class="m">'+(live?'Both players are funded. Your seeded run is ready to start.':'You have been matched. Complete your stake while the game is being prepared.')+'</div></div>':'';
+
   const oppRow=opp?`<div class="row"><span class="st"><span class="av" style="background:#A78BFA;color:#0E0F13">O</span><span><div class="gt">Opponent</div><div class="m">${short(opp.wallet)}</div></span></span><span style="color:#A78BFA;font-weight:600;font-size:14px">${opp.funded?'Staked':'Staking…'}</span></div>`
     :`<div class="row"><span class="st"><span class="av" style="border:1.5px dashed #6B6F80;color:#9A9DAB">?</span><span><div class="gt">Opponent</div><div class="m">Waiting for them to join…</div></span></span><span style="color:#A78BFA;font-weight:600;font-size:14px">Open</span></div>`;
-  let h=hdr(m)+`<div class="c" style="padding:18px;display:flex;flex-direction:column;gap:14px"><p class="lbl">Players</p>
+  let h=hdr(m)+readyCard+`<div class="c" style="padding:18px;display:flex;flex-direction:column;gap:14px"><p class="lbl">Players</p>
   <div class="row"><span class="st"><span class="av" style="background:#D2FF3A;color:#0E0F13">Y</span><span><div class="gt">You</div><div class="m">${short(mine.wallet)}</div></span></span><span style="color:${mine.funded?'#D2FF3A':'#9A9DAB'};font-weight:600;font-size:14px">${mine.funded?'Staked':'Not staked'}</span></div>
   <div class="hr" style="flex:none"></div>${oppRow}</div>
   <p class="lbl" style="margin-top:6px">What happens next</p><div style="display:flex;flex-direction:column;gap:14px">
-  ${step(mine.funded?'done':'act','Your '+f(m.stake)+' SOL is locked in escrow')}
+  ${step(mine.funded?'done':'act',mine.funded?'Your '+f(m.stake)+' SOL is locked in escrow':'Confirm your '+f(m.stake)+' SOL stake')}
   ${step(opp&&opp.funded?'done':'act','Opponent stakes the same amount')}
   ${step(live?'done':seeding?'act':'','MagicBlock VRF '+(live?'picked the seed'+(m.seedSource==='server'?' (server fallback)':''):seeding?'is picking the seed…':'picks the seed'))}
-  ${step(live?'act':'','Both of you play the same run')}</div>
+  ${step(live?'act':'',live?'Both players can start the same run':'Both of you play the same run')}</div>
   <div class="c row" style="padding:12px 16px"><span class="m">Pot when matched</span><span class="num" style="font-weight:700">${f(m.stake*2)} SOL</span></div>
   ${m.vrfRequestSig ? `<a class="tx" href="https://explorer.solana.com/tx/${encodeURIComponent(m.vrfRequestSig)}?cluster=devnet" target="_blank" rel="noopener">View MagicBlock VRF request on Solana Explorer</a>` : ''}
   <div class="bot">`;
-  if(live&&!mine.submitted)h+='<button id="go" class="btn">Start my run</button>';
+  if(paired&&m.status==='open'&&!mine.funded)h+='<button id="stakeBtn" class="btn">Stake '+f(m.stake)+' SOL</button>';
+  if(live&&!mine.submitted)h+='<button id="go" class="btn">Start '+NAMES[m.game]+'</button>';
   else if(live)h+=`<div class="c" style="padding:14px 16px;text-align:center">Your run: <b class="num">${mine.score}</b> ${UNIT[m.game]} · waiting for your opponent</div>`;
-  else if(m.status==='open'&&!opp)h+='<button id="copy" class="btn">Copy invite link</button>';
+  else if(m.status==='open'&&!opp)h+='<div class="m" style="text-align:center">Waiting for an opponent…</div>';
   if(m.claimable)h+=`<button id="claim" class="b2">${m.status==='open'?'Cancel &amp; refund':'Claim (timeout / retry payout)'}</button>`;
   return h+'</div>';
 }
@@ -263,10 +266,11 @@ async function refresh(){
   if(['done','cancelled'].includes(m.status))clearInterval(timer);
   const on=(id,fn)=>$(id)&&($(id).onclick=fn);
   on('go',()=>play(m));
+  on('stakeBtn',()=>busy($('stakeBtn'),'Confirm in your wallet…',async()=>{await stakeIn(code,m.stake);await refresh()}));
   on('copy',async()=>{try{await navigator.clipboard.writeText(location.origin+'/?join='+code);toast('Invite link copied')}catch(e){toast('Invite code: '+code)}});
   on('claim',()=>busy($('claim'),'Working…',async()=>{await api({action:'claim',code,wallet:me58(),signature:await sign('claim')});refresh()}));
   on('rematch',()=>busy($('rematch'),'Confirm in your wallet…',createDuel(m.game,m.stake)));
-  on('back',()=>{clearInterval(timer);code=null;$('info').hidden=true;$('lobby').hidden=false});
+  on('back',()=>{clearInterval(timer);code=null;hidePages();$('lobby').hidden=false;$('appnav').hidden=false;showPage('play')});
 }
 
 /* ---------- game rendering (390x844 logical canvas) ---------- */
