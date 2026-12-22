@@ -75,12 +75,14 @@ a.tx{color:#D2FF3A;font-weight:600;font-size:14px;text-decoration:none;min-heigh
 <section id="lobby" class="sc" hidden>
   <div class="top"><span class="logo">Arcade Duels</span><span class="wal"><span class="dot"></span><span id="walTxt"></span></span></div>
   <p class="lbl">Pick a game</p>
-  <div role="radiogroup" aria-label="Game" style="display:flex;flex-direction:column;gap:10px">
-    <button class="c g on" role="radio" aria-checked="true" data-g="drift"><span class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#D2FF3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 23 11 17 7 13 17 3 23 9"/></svg></span><span><div class="gt">Drift Boss</div><div class="m">Hold to turn. Stay on the road.</div></span><span class="rd"></span></button>
-    <button class="c g" role="radio" aria-checked="false" data-g="wave"><span class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#D2FF3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18 9 10 15 18 21 8 25 12"/></svg></span><span><div class="gt">Neon Waves</div><div class="m">Hold to rise. Thread the gap.</div></span><span class="rd"></span></button>
-    <button class="c g" role="radio" aria-checked="false" data-g="ninja"><span class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#D2FF3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4 22 24M12 3 25 17"/></svg></span><span><div class="gt">Ninja Chop</div><div class="m">Tap a lane. Cut every stick.</div></span><span class="rd"></span></button>
-  </div>
-  <p class="lbl" style="margin-top:4px">Stake per player</p>
+  <div id="arcade-game-selector" role="radiogroup" aria-label="Game" style="display:flex;flex-direction:column;gap:10px">
+<button class="c g on" role="radio" aria-checked="true" data-g="drift"><span class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#D2FF3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 23 11 17 7 13 17 3 23 9"/></svg></span><span><div class="gt">Drift Boss</div><div class="m">Hold to turn. Stay on the road.</div></span><span class="rd"></span></button>
+<div id="telegram-game-cards"><button class="gx-feat press" data-g="defenders" type="button"><span class="gx-art" aria-hidden="true">🛡️</span><span class="gx-tag">SHOOTER</span><b>Earth Defenders</b><span class="gx-d">Blast space rocks, survive waves &amp; bosses.</span><span class="gx-go">Play <span>→</span></span></button>
+<div class="gx-grid"><button class="gx-tile gx-karate press" data-g="dojo" type="button"><span class="gx-art" aria-hidden="true">🥋</span><span class="gx-tag">REFLEX</span><b>Karate Kiddo</b><span class="gx-d">Punch the pole, dodge the sticks, beat the timer.</span><span class="gx-go">Play <span>→</span></span></button></div>
+<button class="gx-feat gx-wavef press" data-g="wave" type="button"><span class="gx-art" aria-hidden="true">🌊</span><span class="gx-tag">ONE BUTTON</span><b>Neon Waves</b><span class="gx-d">Hold to climb, release to dive. Thread the neon tunnel in landscape, dodge spikes &amp; saws, grab stars.</span><span class="gx-go">Play <span>→</span></span></button>
+<button class="gx-vs press" data-g="2048" type="button"><span class="gx-vs-ava"><i>😎</i><i>🥷</i><em>⚔️</em></span><span class="grow"><b>Versus · 2048</b><span class="gx-d">Stake against a real player. Highest score takes the pot.</span><span class="gx-live">1v1 · WINNER TAKES ALL</span></span></button></div>
+</div>
+<p class="lbl" style="margin-top:4px">Stake per player</p>
   <div class="seg" role="radiogroup" aria-label="Stake"><button class="sg" role="radio" aria-checked="false" data-s="0.01">0.01 SOL</button><button class="sg on" role="radio" aria-checked="true" data-s="0.05">0.05 SOL</button><button class="sg" role="radio" aria-checked="false" data-s="0.1">0.10 SOL</button></div>
   <div class="c" style="padding:12px 16px;display:flex;flex-direction:column;gap:6px"><div class="row"><span class="m">Pot</span><span class="num" id="pot" style="font-weight:500"></span></div><div class="row"><span class="m">Winner receives (10% fee)</span><span class="num" id="win" style="font-weight:700;color:#D2FF3A"></span></div></div>
   <input type="hidden" id="game" value="drift"><input type="hidden" id="stake" value="0.05">
@@ -124,13 +126,17 @@ a.tx{color:#D2FF3A;font-weight:600;font-size:14px;text-decoration:none;min-heigh
 </section>
 <section id="info" class="sc" hidden></section>
 </main>
+<div id="tma-game-root" hidden></div>
 <div id="toast" role="alert" hidden></div>
 <canvas id="cv" width="390" height="844" hidden></canvas>
+<script src="defenders-engine.js"></script>
+<script src="dojo-engine.js"></script>
+<script src="wave-engine.js"></script>
 <script src="games.js"></script>
 <script src="buffer.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
 <script>
-const $=id=>document.getElementById(id),W=solanaWeb3,NAMES={drift:'Drift Boss',wave:'Neon Waves',ninja:'Ninja Chop'},UNIT={drift:'metres',wave:'points',ninja:'cuts'};
+const $=id=>document.getElementById(id),W=solanaWeb3,NAMES={drift:'Drift Boss',defenders:'Earth Defenders',dojo:'Karate Kiddo',wave:'Neon Waves','2048':'Versus · 2048'},UNIT={drift:'metres',defenders:'points',dojo:'points',wave:'points','2048':'points'};
 let me,cfg,code,played=false,timer,tt,queueTimer,queueGame,queueStake,queueChecking=false;
 const prov=()=>window.phantom&&window.phantom.solana||window.solana;
 const me58=()=>me.toBase58(),short=w=>w.slice(0,4)+'…'+w.slice(-4),f=n=>String(+n.toFixed(4)),sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -147,7 +153,21 @@ async function signMatchmaking(action,game='',stake=''){
 
 /* ---------- lobby ---------- */
 function summary(){const s=+$('stake').value;$('pot').textContent=f(s*2)+' SOL';$('win').textContent=f(s*1.8)+' SOL';$('create').textContent='Find random opponent · '+f(s)+' SOL'}
-document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{$('game').value=b.dataset.g;document.querySelectorAll('[data-g]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)})});
+function selectGame(game){
+  $('game').value=game;
+  document.querySelectorAll('#arcade-game-selector [data-g]').forEach(x=>{
+    const on=x.dataset.g===game;
+    x.setAttribute('aria-checked',on?'true':'false');
+    x.setAttribute('aria-pressed',on?'true':'false');
+    if(x.classList.contains('g'))x.classList.toggle('on',on);
+    x.style.outline=on?'2px solid #D2FF3A':'';
+    x.style.outlineOffset=on?'2px':'';
+  });
+}
+document.addEventListener('click',e=>{
+  const card=e.target.closest('#arcade-game-selector [data-g]');
+  if(card)selectGame(card.dataset.g);
+});
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{$('stake').value=b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)});summary()});
 summary();
 
@@ -277,7 +297,7 @@ async function refresh(){
   $('info').innerHTML=final?result(m,mine,opp||{}):waiting(m,mine,opp);
   if(['done','cancelled'].includes(m.status))clearInterval(timer);
   const on=(id,fn)=>$(id)&&($(id).onclick=fn);
-  on('go',()=>play(m));
+  on('go',()=>beginGame(m));
   on('stakeBtn',()=>busy($('stakeBtn'),'Confirm in your wallet…',async()=>{await stakeIn(code,m.stake);await refresh()}));
   on('copy',async()=>{try{await navigator.clipboard.writeText(location.origin+'/?join='+code);toast('Invite link copied')}catch(e){toast('Invite code: '+code)}});
   on('claim',()=>busy($('claim'),'Working…',async()=>{await api({action:'claim',code,wallet:me58(),signature:await sign('claim')});refresh()}));
@@ -371,4 +391,6 @@ async function play(m){
   const finish=async()=>{cv.hidden=true;document.querySelector('main').hidden=false;try{await api({action:'submit',code,wallet:me58(),inputs:inp,signature:sig})}catch(e){toast(e.message)}refresh()};
   requestAnimationFrame(loop);
 }
-</script></body></html>
+</script>
+<script src="tma-game-controller.js"></script>
+</body></html>
