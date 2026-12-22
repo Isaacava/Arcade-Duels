@@ -138,6 +138,12 @@ const api=b=>fetch('/api/match',{method:'POST',headers:{'Content-Type':'applicat
 function toast(m){console.error(m);const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,5000)}
 async function busy(btn,label,fn){const t=btn.textContent;btn.disabled=true;btn.textContent=label;try{await fn()}catch(e){toast(e.message)}finally{btn.disabled=false;btn.textContent=t}}
 const sign=async a=>{const{signature}=await prov().signMessage(new TextEncoder().encode('duel:'+code+':'+a),'utf8');return btoa(String.fromCharCode(...signature))};
+async function signMatchmaking(action,game='',stake=''){
+  const timestamp=Date.now();
+  const message='matchmaking:'+action+':'+me58()+':'+timestamp+':'+game+':'+stake;
+  const{signature}=await prov().signMessage(new TextEncoder().encode(message),'utf8');
+  return {timestamp,signature:btoa(String.fromCharCode(...signature))};
+}
 
 /* ---------- lobby ---------- */
 function summary(){const s=+$('stake').value;$('pot').textContent=f(s*2)+' SOL';$('win').textContent=f(s*1.8)+' SOL';$('create').textContent='Find random opponent · '+f(s)+' SOL'}
@@ -199,7 +205,8 @@ async function findRandomOpponent(game,stake){
   hidePages();$('appnav').hidden=true;$('searching').hidden=false;
   $('searchGameName').textContent=NAMES[game];$('searchStake').textContent=f(stake)+' SOL';
   $('searchStatus').textContent='Waiting for another player…';
-  const r=await api({action:'queue',wallet:me58(),game,stake});
+  const auth=await signMatchmaking('queue',game,String(stake));
+  const r=await api({action:'queue',wallet:me58(),game,stake,...auth});
   if(r.status==='matched'&&r.code){await matched(r.code);return}
   queueTimer=setInterval(checkQueue,1800);
 }
@@ -207,7 +214,8 @@ $('create').onclick=()=>busy($('create'),'Finding opponent…',()=>findRandomOpp
 $('cancelQueue').onclick=async()=>{
   clearInterval(queueTimer);queueTimer=null;
   try{
-    const r=await api({action:'leave-queue',wallet:me58()});
+    const auth=await signMatchmaking('leave-queue');
+    const r=await api({action:'leave-queue',wallet:me58(),...auth});
     if(r.status==='matched'&&r.code){await matched(r.code);return}
     if(r.status==='matching'){$('searchStatus').textContent='Pairing is finishing. Checking match status…';queueTimer=setInterval(checkQueue,1000);return}
   }catch(e){toast(e.message);queueTimer=setInterval(checkQueue,1200);return}
