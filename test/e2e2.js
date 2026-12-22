@@ -18,7 +18,7 @@ const { MongoClient } = require('mongodb');
   m = await api({ action: 'get', code: 'aaaaaa' }); ok(m.status === 'live' && m.seedSource === 'server' && Number.isInteger(m.seed), 'stale seeding -> live with server seed');
   m = await api({ action: 'get', code: 'bbbbbb' }); ok(m.status === 'seeding' && m.seed === undefined, 'fresh seeding stays waiting, seed hidden');
   console.log('== cancel open match');
-  { const { code } = await api({ action: 'create', wallet: a, game: 'dojo', stake: 0.05 }); await stake(p1, code, 0.05, cfg);
+  { const { code } = await api({ action: 'create', wallet: a, game: 'ninja', stake: 0.05 }); await stake(p1, code, 0.05, cfg);
     const before = await bal(p1);
     ok((await api({ action: 'claim', code, wallet: b })).error, 'non-player cannot cancel');
     ok((await api({ action: 'claim', code, wallet: a, signWith: p2 })).error, 'cancel with wrong signature rejected');
