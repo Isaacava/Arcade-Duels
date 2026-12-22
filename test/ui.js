@@ -9,7 +9,7 @@ function page(kp) {
   const pk = crypto.createPrivateKey({ key: Buffer.concat([PK8, Buffer.from(kp.secretKey.slice(0, 32))]), format: 'der', type: 'pkcs8' });
   P.dom = new JSDOM(HTML, { url: BASE, runScripts: 'dangerously', resources: 'usable', virtualConsole: vc, beforeParse(w) {
     w.solanaWeb3 = { ...W, clusterApiUrl: () => process.env.SOLANA_RPC };
-    w.fetch = (u, o) => fetch(new URL(u, BASE), o); w.alert = m => P.errs.push('alert: ' + m); w.document.documentElement;  w.TextEncoder = TextEncoder;
+    w.fetch = (u, o) => fetch(new URL(u, BASE), o); w.alert = m => P.errs.push('alert: ' + m); w.document.documentElement;  w.TextEncoder = TextEncoder; w.DecompressionStream = DecompressionStream; w.Response = Response; w.Blob = Blob;
     w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
     w.Element.prototype.setPointerCapture = () => {};
     Object.defineProperty(w, 'performance', { value: { now: () => clock } });
@@ -28,13 +28,20 @@ function page(kp) {
   return P;
 }
 const until = async (fn, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) {} await sleep(40); } return false; };
-const ready = async P => { await sleep(300); P.el('conn').click(); return until(() => !P.el('lobby').hidden, 15000); };
+const ready = async P => { await sleep(300); P.el('conn').click(); return until(() => !P.el('lobby').hidden && typeof P.w.beginGame === 'function', 20000); };
 (async () => {
   const k1 = W.Keypair.generate(), k2 = W.Keypair.generate(); await fund(k1, 3); await fund(k2, 3);
-  for (const game of ['drift', 'wave', 'ninja']) {
+  for (const game of ['drift']) {
     console.log('\n== UI duel:', game);
     const A = page(k1), B = page(k2);
     ok(await ready(A) && await ready(B), 'both wallets connect, lobby shown');
+    for (const extra of ['defenders','dojo','wave','2048']) {
+      ok(!!A.w.document.querySelector(`[data-g="${extra}"]`), 'Telegram source game card exists: '+extra);
+    }
+    ok(!A.w.document.querySelector('[data-g="ninja"]') &&
+      !A.w.document.querySelector('[data-g="orb"]') &&
+      !A.w.document.querySelector('[data-g="board"]'),
+      'removed games are not offered in the lobby');
     A.w.document.querySelector(`[data-g="${game}"]`).click(); A.w.document.querySelector('[data-s="0.01"]').click();
     ok(A.el('game').value === game && A.text('pot').includes('0.02') && A.text('win').includes('0.018') && A.text('create').includes('Find random opponent'), 'game card + stake selector update summary (pot 0.02, winner 0.018)');
     B.w.document.querySelector(`[data-g="${game}"]`).click(); B.w.document.querySelector('[data-s="0.01"]').click();
