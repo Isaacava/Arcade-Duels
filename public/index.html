@@ -136,7 +136,7 @@ a.tx{color:#D2FF3A;font-weight:600;font-size:14px;text-decoration:none;min-heigh
 <script src="buffer.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
 <script>
-const $=id=>document.getElementById(id),W=solanaWeb3,NAMES={drift:'Drift Boss',defenders:'Earth Defenders',dojo:'Karate Kiddo',wave:'Neon Waves','2048':'Versus · 2048'},UNIT={drift:'metres',defenders:'points',dojo:'points',wave:'points','2048':'points'};
+const $=id=>document.getElementById(id),W=solanaWeb3,NAMES={drift:'Drift Boss',defenders:'Earth Defenders',dojo:'Karate Kiddo',wave:'Neon Waves','2048':'Versus · 2048'},UNIT={drift:'metres',defenders:'points',dojo:'punches',wave:'metres','2048':'points'};
 let me,cfg,code,played=false,timer,tt,queueTimer,queueGame,queueStake,queueChecking=false;
 const prov=()=>window.phantom&&window.phantom.solana||window.solana;
 const me58=()=>me.toBase58(),short=w=>w.slice(0,4)+'…'+w.slice(-4),f=n=>String(+n.toFixed(4)),sleep=ms=>new Promise(r=>setTimeout(r,ms));
