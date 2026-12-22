@@ -273,6 +273,51 @@ async function refresh(){
   on('back',()=>{clearInterval(timer);code=null;hidePages();$('lobby').hidden=false;$('appnav').hidden=false;showPage('play')});
 }
 
+function htmlEsc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function dateText(value){
+  if(!value)return 'Date unavailable';
+  const d=new Date(value);
+  return Number.isNaN(d.getTime())?'Date unavailable':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+}
+function recordCard(m){
+  const name=NAMES[m.game]||m.game;
+  const result=m.result||m.status;
+  const cls=result==='win'?'result-win':result==='loss'?'result-loss':'result-draw';
+  const label=result==='win'?'WON':result==='loss'?'LOST':result==='draw'?'DRAW':String(result).toUpperCase();
+  const score=m.score===null||m.score===undefined?'—':Number(m.score).toLocaleString();
+  const oppScore=m.opponentScore===null||m.opponentScore===undefined?'—':Number(m.opponentScore).toLocaleString();
+  const opponent=m.opponent?short(m.opponent):'No opponent';
+  return '<div class="page-card"><div class="row"><div><div class="gt">'+htmlEsc(name)+'</div><div class="sub">vs '+htmlEsc(opponent)+' · '+htmlEsc(dateText(m.completedAt||m.createdAt))+'</div></div><strong class="'+cls+'">'+label+'</strong></div><div class="row" style="margin-top:10px"><span class="m">You '+score+' · Opponent '+oppScore+'</span><span class="num">'+f(Number(m.stake||0))+' SOL</span></div></div>';
+}
+async function loadHistory(){
+  $('historyWallet').textContent=short(me58());
+  $('historyList').innerHTML='<div class="m">Loading match history…</div>';
+  try{
+    const r=await api({action:'history',wallet:me58()});
+    $('historyList').innerHTML=r.matches.length?r.matches.map(recordCard).join(''):'<div class="page-card"><div class="gt">No matches yet</div><div class="sub">Your completed duels will appear here.</div></div>';
+  }catch(e){$('historyList').innerHTML='<div class="page-card sub">'+htmlEsc(e.message)+'</div>';}
+}
+async function loadLeaderboard(){
+  $('leaderboardList').innerHTML='<div class="m">Loading leaderboard…</div>';
+  try{
+    const r=await api({action:'leaderboard'});
+    $('leaderboardList').innerHTML=r.players.length?r.players.map(p=>'<div class="page-card row"><div><div class="gt">#'+p.rank+' · '+htmlEsc(short(p.wallet))+'</div><div class="sub">'+p.wins+' wins · '+p.losses+' losses · '+p.draws+' draws</div></div><div style="text-align:right"><strong class="num">'+p.winRate+'%</strong><div class="sub">win rate</div></div></div>').join(''):'<div class="page-card"><div class="gt">No leaderboard yet</div><div class="sub">Play a few matches to appear here.</div></div>';
+  }catch(e){$('leaderboardList').innerHTML='<div class="page-card sub">'+htmlEsc(e.message)+'</div>';}
+}
+async function loadProfile(){
+  $('profileBody').innerHTML='<div class="m">Loading profile…</div>';
+  try{
+    const p=await api({action:'profile',wallet:me58()});
+    const byGame=Object.entries(p.byGame||{}).map(([g,v])=>'<div class="row"><span class="m">'+htmlEsc(NAMES[g]||g)+'</span><span class="num">'+v.wins+' / '+v.played+' wins</span></div>').join('');
+    $('profileBody').innerHTML=
+      '<div class="page-card"><div class="row"><span class="av" style="width:52px;height:52px;background:#D2FF3A;color:#0E0F13">'+htmlEsc(me58().slice(0,1))+'</span><div style="flex:1;min-width:0"><div class="gt">Player profile</div><div class="sub" style="word-break:break-all">'+htmlEsc(me58())+'</div></div><button id="copyWallet" class="b2" style="width:82px;height:38px;font-size:12px">Copy</button></div></div>'+
+      '<div class="stats-grid"><div class="stat-box"><span class="sub">Wins</span><strong class="result-win">'+p.wins+'</strong></div><div class="stat-box"><span class="sub">Win rate</span><strong>'+p.winRate+'%</strong></div><div class="stat-box"><span class="sub">Played</span><strong>'+p.played+'</strong></div><div class="stat-box"><span class="sub">Draws</span><strong>'+p.draws+'</strong></div></div>'+
+      '<div class="page-card"><p class="lbl">SOL record</p><div class="row" style="margin-top:10px"><span class="m">Total staked</span><strong class="num">'+f(p.totalStaked)+' SOL</strong></div><div class="row"><span class="m">Returned</span><strong class="num">'+f(p.returned)+' SOL</strong></div><div class="row"><span class="m">Net result</span><strong class="num '+(p.net>=0?'result-win':'result-loss')+'">'+(p.net>0?'+':'')+f(p.net)+' SOL</strong></div><div class="row"><span class="m">Best score</span><strong class="num">'+Number(p.bestScore||0).toLocaleString()+'</strong></div></div>'+
+      '<div class="page-card"><p class="lbl">Games played</p>'+(byGame||'<div class="sub">No completed games yet.</div>')+'</div>';
+    const copy=$('copyWallet');
+    if(copy)copy.onclick=async()=>{try{await navigator.clipboard.writeText(me58());toast('Wallet address copied')}catch(e){toast(me58())}};
+  }catch(e){$('profileBody').innerHTML='<div class="page-card sub">'+htmlEsc(e.message)+'</div>';}
+}
 /* ---------- game rendering (390x844 logical canvas) ---------- */
 const W0=390,H0=844,LIME='#D2FF3A';
 const clock=t=>{const s=t/60|0;return(s/60|0)+':'+String(s%60).padStart(2,'0')};
