@@ -77,8 +77,40 @@ a.tx{color:#D2FF3A;font-weight:600;font-size:14px;text-decoration:none;min-heigh
   <p class="lbl">Pick a game</p>
   <div id="arcade-game-selector" role="radiogroup" aria-label="Game" style="display:flex;flex-direction:column;gap:10px">
 <button class="c g on" role="radio" aria-checked="true" data-g="drift"><span class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#D2FF3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 23 11 17 7 13 17 3 23 9"/></svg></span><span><div class="gt">Drift Boss</div><div class="m">Hold to turn. Stay on the road.</div></span><span class="rd"></span></button>
-<div id="telegram-game-cards"><button class="gx-feat press" data-g="defenders" type="button"><span class="gx-art" aria-hidden="true">🛡️</span><span class="gx-tag">SHOOTER</span><b>Earth Defenders</b><span class="gx-d">Blast space rocks, survive waves &amp; bosses.</span><span class="gx-go">Play <span>→</span></span></button>
-<div class="gx-grid"><button class="gx-tile gx-karate press" data-g="dojo" type="button"><span class="gx-art" aria-hidden="true">🥋</span><span class="gx-tag">REFLEX</span><b>Karate Kiddo</b><span class="gx-d">Punch the pole, dodge the sticks, beat the timer.</span><span class="gx-go">Play <span>→</span></span></button></div>
+<div id="telegram-game-cards"><div class="gx-sh" id="gx-h-arcade"><b>Arcade</b><span>Skill games · reward per run</span></div>
+<button class="gx-feat press" data-g="defenders" type="button">
+  <span class="gx-art" aria-hidden="true">🛡️</span>
+  <span class="gx-tag">SHOOTER</span>
+  <b>Earth Defenders</b>
+  <span class="gx-d">Blast space rocks, survive waves &amp; bosses.</span>
+  <span class="gx-go">Play <svg class="ic"><use href="#i-chev"/></svg></span>
+</button>
+<div class="gx-grid">
+  <button class="gx-tile gx-karate press" data-g="dojo" type="button">
+    <span class="gx-art" aria-hidden="true">🥋</span>
+    <span class="gx-tag">REFLEX</span>
+    <b>Karate Kiddo</b>
+    <span class="gx-d">Punch the pole, dodge the sticks, beat the timer.</span>
+    <span class="gx-go">Play <svg class="ic"><use href="#i-chev"/></svg></span>
+  </button>
+</div>
+<button class="gx-feat gx-wavef press" data-g="wave" type="button">
+  <span class="gx-art" aria-hidden="true">🌊</span>
+  <span class="gx-tag">ONE BUTTON</span>
+  <b>Neon Waves</b>
+  <span class="gx-d">Hold to climb, release to dive. Thread the neon tunnel in landscape, dodge spikes &amp; saws, grab stars. Solo or 1v1 stakes.</span>
+  <span class="gx-go">Play <svg class="ic"><use href="#i-chev"/></svg></span>
+</button>
+<div class="gx-sh" id="gx-h-vs"><b>Head to head</b><span>Real players · real stakes</span></div>
+<button class="gx-vs press" data-g="2048" type="button">
+  <span class="gx-vs-ava" aria-hidden="true"><i>😎</i><i>🥷</i><em>⚔️</em></span>
+  <span class="grow">
+    <b>Versus · 2048</b>
+    <span class="gx-d">Stake against a real player. Highest score takes the pot.</span>
+    <span class="gx-live">1v1 · WINNER TAKES ALL</span>
+  </span>
+  <svg class="ic" style="opacity:.85"><use href="#i-chev"/></svg>
+</button></div>
 <button class="gx-feat gx-wavef press" data-g="wave" type="button"><span class="gx-art" aria-hidden="true">🌊</span><span class="gx-tag">ONE BUTTON</span><b>Neon Waves</b><span class="gx-d">Hold to climb, release to dive. Thread the neon tunnel in landscape, dodge spikes &amp; saws, grab stars.</span><span class="gx-go">Play <span>→</span></span></button>
 <button class="gx-vs press" data-g="2048" type="button"><span class="gx-vs-ava"><i>😎</i><i>🥷</i><em>⚔️</em></span><span class="grow"><b>Versus · 2048</b><span class="gx-d">Stake against a real player. Highest score takes the pot.</span><span class="gx-live">1v1 · WINNER TAKES ALL</span></span></button></div>
 </div>
