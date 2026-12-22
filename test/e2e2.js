@@ -26,6 +26,10 @@ const { MongoClient } = require('mongodb');
   const repeatedRandomFund = await api({ action: 'fund', code, wallet: a, sig: randomSigA });
   ok(repeatedRandomFund.ok && repeatedRandomFund.alreadyFunded,
     'repeated random-match stake callback is idempotent after match becomes live');
+  ok((await api({ action: 'submit', code, wallet: a, inputs: [] })).ok, 'first random player submits');
+  ok((await api({ action: 'submit', code, wallet: b, inputs: autopilot('drift', m.seed) })).ok, 'second random player submits');
+  m = await api({ action: 'get', code });
+  ok(m.status === 'done' && m.winner === b, 'random match settles to the higher-scoring player');
   console.log('== VRF enabled but program missing -> server-seed fallback');
   code = await full('drift', 0.01); m = await api({ action: 'get', code });
   ok(m.status === 'live' && m.seedSource === 'server', 'fell back to server seed, match live');
