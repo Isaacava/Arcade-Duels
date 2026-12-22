@@ -169,7 +169,7 @@ a.tx{color:#D2FF3A;font-weight:600;font-size:14px;text-decoration:none;min-heigh
 <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),W=solanaWeb3,NAMES={drift:'Drift Boss',defenders:'Earth Defenders',dojo:'Karate Kiddo',wave:'Neon Waves','2048':'Versus · 2048'},UNIT={drift:'metres',defenders:'points',dojo:'punches',wave:'metres','2048':'points'};
-let me,cfg,code,played=false,timer,tt,queueTimer,queueGame,queueStake,queueChecking=false;
+let me,cfg,code,played=false,timer,tt,queueTimer,queueGame,queueStake,queueChecking=false,queueStarting=false,cancelQueueRequested=false;
 const prov=()=>window.phantom&&window.phantom.solana||window.solana;
 const me58=()=>me.toBase58(),short=w=>w.slice(0,4)+'…'+w.slice(-4),f=n=>String(+n.toFixed(4)),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const api=b=>fetch('/api/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);return j});
@@ -260,26 +260,38 @@ async function checkQueue(){
   }catch(e){toast(e.message)}
   finally{queueChecking=false}
 }
+async function leaveRandomQueue(){
+  clearInterval(queueTimer);queueTimer=null;
+  const auth=await signMatchmaking('leave-queue');
+  const r=await api({action:'leave-queue',wallet:me58(),...auth});
+  if(r.status==='matched'&&r.code){await matched(r.code);return}
+  if(r.status==='matching'){$('searchStatus').textContent='Pairing is finishing. Checking match status…';queueTimer=setInterval(checkQueue,1000);return}
+  hidePages();$('lobby').hidden=false;$('appnav').hidden=false;showPage('play');
+}
 async function findRandomOpponent(game,stake){
-  queueGame=game;queueStake=stake;clearInterval(timer);clearInterval(queueTimer);code=null;
+  queueGame=game;queueStake=stake;queueStarting=true;cancelQueueRequested=false;
+  clearInterval(timer);clearInterval(queueTimer);code=null;
   hidePages();$('appnav').hidden=true;$('searching').hidden=false;
   $('searchGameName').textContent=NAMES[game];$('searchStake').textContent=f(stake)+' SOL';
   $('searchStatus').textContent='Waiting for another player…';
-  const auth=await signMatchmaking('queue',game,String(stake));
-  const r=await api({action:'queue',wallet:me58(),game,stake,...auth});
-  if(r.status==='matched'&&r.code){await matched(r.code);return}
-  queueTimer=setInterval(checkQueue,1800);
+  try{
+    const auth=await signMatchmaking('queue',game,String(stake));
+    const r=await api({action:'queue',wallet:me58(),game,stake,...auth});
+    queueStarting=false;
+    if(r.status==='matched'&&r.code){cancelQueueRequested=false;await matched(r.code);return}
+    if(cancelQueueRequested){cancelQueueRequested=false;await leaveRandomQueue();return}
+    queueTimer=setInterval(checkQueue,1800);
+  }catch(e){
+    queueStarting=false;
+    if(cancelQueueRequested){cancelQueueRequested=false;hidePages();$('lobby').hidden=false;$('appnav').hidden=false;showPage('play');return}
+    throw e;
+  }
 }
 $('create').onclick=()=>busy($('create'),'Finding opponent…',()=>findRandomOpponent($('game').value,+$('stake').value));
 $('cancelQueue').onclick=async()=>{
-  clearInterval(queueTimer);queueTimer=null;
-  try{
-    const auth=await signMatchmaking('leave-queue');
-    const r=await api({action:'leave-queue',wallet:me58(),...auth});
-    if(r.status==='matched'&&r.code){await matched(r.code);return}
-    if(r.status==='matching'){$('searchStatus').textContent='Pairing is finishing. Checking match status…';queueTimer=setInterval(checkQueue,1000);return}
-  }catch(e){toast(e.message);queueTimer=setInterval(checkQueue,1200);return}
-  hidePages();$('lobby').hidden=false;$('appnav').hidden=false;showPage('play');
+  if(queueStarting){cancelQueueRequested=true;$('searchStatus').textContent='Cancelling search…';return}
+  try{await leaveRandomQueue()}
+  catch(e){toast(e.message);queueTimer=setInterval(checkQueue,1200)}
 };
 function createDuel(game,stake){return()=>findRandomOpponent(game,stake)}
 
