@@ -11,13 +11,17 @@ The current game lineup is Drift Boss, Earth Defenders, Karate Kiddo, Neon Waves
 - **Live app:** https://arcade-duels.vercel.app/
 - **Source code:** https://github.com/Isaacava/Arcade-Duels
 - **Demo video:** Record and add the public video URL here before submitting.
-- **MagicBlock proof:** Add the project-specific Devnet VRF request transaction after the program is deployed and a real duel receives its callback. Do not use the shared MagicBlock VRF program address as proof of this project's deployment.
+- **MagicBlock VRF program:** https://explorer.solana.com/address/8NiK49XqvjobsKHyuUSA682W9ynJNNSKXshd3Spf7Jpb?cluster=devnet
+- **Program deployment transaction:** https://explorer.solana.com/tx/5VyJeGHtScaY2tZJampNAVegkMCZtvXmvhw3m1bNWL4JxfE1KssB3Xs7T95nBX2nAWaySQk4kdsB4HSrFvbDwCND?cluster=devnet
+- **Project-specific VRF request and callback proof:** https://explorer.solana.com/tx/3wErGi5C3jxi1MaD5gr2Sa4mQBTbAvqQpKJdrgSpHWYAMfAHj2wXLhRQaxenbwDyjCZuS6DqFeJYtydZYwsxmbHG?cluster=devnet
+- **Two-wallet payout transaction:** https://explorer.solana.com/tx/52r7UHaF3RrZe25W7HCTkjshYWbfpuTTZDmWA3i4CNPD2rGRWhwCzh2e9SJ8aKUGN6hBJpLifrBbKX6DWWpwjQ4M?cluster=devnet
+- **Automated Devnet proof run:** https://github.com/Isaacava/Arcade-Duels/actions/runs/51019612375
 
 ## Pitch
 
 Arcade Duels turns familiar arcade games into competitive, head-to-head matches. Instead of relying on a centralized tournament operator, players connect a Solana wallet, select a game and stake, and enter random matchmaking. Both players fund the same escrowed match. The game challenge is seeded once, scores are checked by the backend, and the result triggers settlement. Winners receive 90% of the combined pot, while ties refund both players.
 
-The project includes five playable games, random matchmaking, wallet-signed match actions, stake verification, match history, profiles, a leaderboard, payout retry handling, and a MagicBlock VRF integration path for verifiable match seeds.
+The project includes five playable games, random matchmaking, wallet-signed match actions, stake verification, match history, profiles, a leaderboard, payout retry handling, and a deployed MagicBlock VRF program. A real two-wallet Devnet test confirmed that the match seed came from the VRF callback and that the payout transaction completed.
 
 ## Live demo recording plan
 
@@ -37,7 +41,7 @@ Keep the recording continuous where practical. Show the app, wallet approvals, m
 
 > Arcade Duels brings competitive arcade gaming to Solana. Players choose from five skill-based games, select a stake, and get randomly matched with someone playing the same game for the same amount. Both players fund the match through their wallets, then compete on the same seeded challenge. The backend validates gameplay, prevents duplicate score submissions, and settles the result automatically. The winner receives 90 percent of the pot, and a tie returns both stakes. We built this with Solana escrow and wallet signatures, and integrated MagicBlock VRF for verifiable match seeds. Here is a real match from wallet funding through gameplay and settlement.
 
-Only use the final sentence about MagicBlock VRF after the program is deployed and a real match shows a successful VRF callback. If the demo is recorded before that, replace it with: “The MagicBlock VRF program and callback flow are implemented, and Devnet deployment is in progress.”
+The final MagicBlock VRF claim is now backed by a real two-wallet Devnet test: both players funded a random match, the match reported `seedSource=vrf`, and the match settled with an on-chain payout. The public Vercel deployment still needs to be refreshed before claiming the live website is using this newly deployed program.
 
 ## Suggested 60-second edit
 
@@ -52,7 +56,7 @@ Do not fabricate wallet approvals, scores, transaction signatures, VRF callbacks
 
 ## Technical architecture
 
-- Frontend and API: JavaScript application deployed on Vercel.
+- Frontend and API: JavaScript application on Vercel; latest production redeployment is pending.
 - Persistence and matchmaking: MongoDB.
 - Chain: Solana Devnet.
 - Escrow and payouts: SOL transfers verified against the configured escrow wallet.
@@ -62,8 +66,10 @@ Do not fabricate wallet approvals, scores, transaction signatures, VRF callbacks
 
 ## Verification status
 
-The application has a production Vercel deployment. The random-match funding path has been hardened so a repeated callback with the exact same confirmed deposit signature is idempotent, and the browser now deduplicates simultaneous stake-approval attempts for the same duel. An automated regression assertion covers the repeated callback.
+The MagicBlock Anchor program is deployed on Devnet at `8NiK49XqvjobsKHyuUSA682W9ynJNNSKXshd3Spf7Jpb`. The deployment transaction and a project-specific VRF request transaction are linked above. The automated two-wallet test created a random match, confirmed both deposits, observed `seedSource=vrf`, submitted both scores, and verified a completed payout. Its payout transaction is also linked above.
 
-**Important:** The MagicBlock Anchor program must still pass its current GitHub Actions build, be deployed to Devnet, and be configured in the Vercel Production environment before the project can claim a live project-specific VRF result. A VRF request signature and successful callback from a real duel must be added above as proof. The app currently has a server-seed fallback if VRF is unavailable.
+The random-match funding path is idempotent for repeated callbacks carrying the same confirmed deposit signature, and the browser deduplicates simultaneous stake-approval attempts for the same duel. The integration test suite and a real Devnet two-wallet VRF/payout smoke test are in GitHub Actions.
 
-The gameplay simulation itself is currently backend-validated; it has not been migrated to an Ephemeral Rollup. Do not describe the game simulation as running inside an Ephemeral Rollup.
+**Production deployment caveat:** `DUEL_PROGRAM_ID` has been added to Vercel Production, and the generated Anchor IDL is committed to the repository. However, Vercel rejected the production redeploy with HTTP 402 (`api-deployments-free-per-day`, retry after 24 hours). The current production deployment therefore has not yet been verified against the new IDL/program. The repository includes a Vercel CLI fallback workflow, but it needs a GitHub Actions secret named `VERCEL_TOKEN`; that secret is not currently configured.
+
+The gameplay simulation itself is backend-validated; it has not been migrated to an Ephemeral Rollup. Do not describe the game simulation as running inside an Ephemeral Rollup.
