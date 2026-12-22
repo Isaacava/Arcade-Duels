@@ -8,6 +8,7 @@ const { MongoClient } = require('mongodb');
   const a = p1.publicKey.toBase58(), b = p2.publicKey.toBase58();
   const full = async (game, amt) => { const { code } = await api({ action: 'create', wallet: a, game, stake: amt });
     await stake(p1, code, amt, cfg); await api({ action: 'join', code, wallet: b }); await stake(p2, code, amt, cfg); return code; };
+  let code, m;
   console.log('== random matchmaking -> both stakes -> duplicate callback after live');
   const q1 = await api({ action: 'queue', wallet: a, game: 'drift', stake: 0.01 });
   ok(q1.status === 'waiting', 'first wallet waits in random queue');
@@ -26,7 +27,7 @@ const { MongoClient } = require('mongodb');
   ok(repeatedRandomFund.ok && repeatedRandomFund.alreadyFunded,
     'repeated random-match stake callback is idempotent after match becomes live');
   console.log('== VRF enabled but program missing -> server-seed fallback');
-  let code = await full('drift', 0.01), m = await api({ action: 'get', code });
+  code = await full('drift', 0.01); m = await api({ action: 'get', code });
   ok(m.status === 'live' && m.seedSource === 'server', 'fell back to server seed, match live');
   ok(/./.test((await M.findOne({ code })).vrfError || ''), 'vrfError recorded: ' + ((await M.findOne({ code })).vrfError || '').slice(0, 50));
   console.log('== VRF oracle silent -> timeout fallback');
