@@ -7,13 +7,14 @@ cd "$ROOT"
 
 MONGOD_BIN="${MONGOD_BIN:-$(command -v mongod || true)}"
 VALIDATOR_BIN="${SOLANA_TEST_VALIDATOR_BIN:-$(command -v solana-test-validator || true)}"
-for item in "mongod:$MONGOD_BIN" "solana-test-validator:$VALIDATOR_BIN"; do
-  name="${item%%:*}"; path="${item#*:}"
-  if [[ -z "$path" || ! -x "$path" ]]; then
-    echo "Missing $name. Install it and put it on PATH, or set its binary path environment variable." >&2
-    exit 1
-  fi
-done
+if [[ -z "${MONGODB_URI:-}" && ( -z "$MONGOD_BIN" || ! -x "$MONGOD_BIN" ) ]]; then
+  echo "Missing mongod. Install it, or provide MONGODB_URI for an existing MongoDB server." >&2
+  exit 1
+fi
+if [[ -z "${SOLANA_RPC:-}" && ( -z "$VALIDATOR_BIN" || ! -x "$VALIDATOR_BIN" ) ]]; then
+  echo "Missing solana-test-validator. Install it, or provide SOLANA_RPC for an existing test validator." >&2
+  exit 1
+fi
 
 TMP="$(mktemp -d)"
 MONGO_PID=""; VALIDATOR_PID=""; SERVER_A_PID=""; SERVER_B_PID=""
@@ -33,13 +34,16 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 mkdir -p "$TMP/mongo" "$TMP/ledger"
-"$MONGOD_BIN" --dbpath "$TMP/mongo" --bind_ip 127.0.0.1 --port 27017 --quiet >"$TMP/mongod.log" 2>&1 &
-MONGO_PID=$!
-"$VALIDATOR_BIN" --reset --ledger "$TMP/ledger" --quiet >"$TMP/validator.log" 2>&1 &
-VALIDATOR_PID=$!
-
-export SOLANA_RPC=http://127.0.0.1:8899
-export MONGODB_URI=mongodb://127.0.0.1:27017
+if [[ -z "${MONGODB_URI:-}" ]]; then
+  "$MONGOD_BIN" --dbpath "$TMP/mongo" --bind_ip 127.0.0.1 --port 27017 --quiet >"$TMP/mongod.log" 2>&1 &
+  MONGO_PID=$!
+  export MONGODB_URI=mongodb://127.0.0.1:27017
+fi
+if [[ -z "${SOLANA_RPC:-}" ]]; then
+  "$VALIDATOR_BIN" --reset --ledger "$TMP/ledger" --quiet >"$TMP/validator.log" 2>&1 &
+  VALIDATOR_PID=$!
+  export SOLANA_RPC=http://127.0.0.1:8899
+fi
 node -e "const W=require('@solana/web3.js');console.log(JSON.stringify([...W.Keypair.generate().secretKey]))" > "$TMP/escrow.json"
 export ESCROW_SECRET="$(cat "$TMP/escrow.json")"
 
@@ -49,7 +53,7 @@ for i in $(seq 1 90); do
     -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' "$SOLANA_RPC" 2>/dev/null | grep -q ok; then
     ready=1; break
   fi
-  if ! kill -0 "$VALIDATOR_PID" 2>/dev/null; then
+  if [[ -n "$VALIDATOR_PID" ]] && ! kill -0 "$VALIDATOR_PID" 2>/dev/null; then
     echo "solana-test-validator exited before becoming healthy." >&2
     tail -n 80 "$TMP/validator.log" >&2
     exit 1
