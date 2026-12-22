@@ -9,7 +9,7 @@ use ephemeral_rollups_sdk::{
     },
 };
 
-declare_id!("11111111111111111111111111111111"); // replaced by `anchor keys sync`
+declare_id!("11111111111111111111111111111111"); // generated and synchronized by the sBPFv3 deployment workflow
 const PROGRAM_IDENTITY: Pubkey = program_identity_pubkey(&crate::ID);
 
 #[program]
