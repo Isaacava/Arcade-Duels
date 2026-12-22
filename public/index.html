@@ -45,14 +45,31 @@ button:disabled{opacity:.5;cursor:default}
 .big{font:700 52px/1.1 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:8px 0 0}
 a.tx{color:#D2FF3A;font-weight:600;font-size:14px;text-decoration:none;min-height:44px;display:flex;align-items:center}
 #cv{position:fixed;left:0;right:0;top:0;bottom:0;margin:auto;height:100dvh;max-width:100vw;aspect-ratio:390/844;background:#0E0F13;touch-action:none;user-select:none;-webkit-user-select:none}
+.appnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 14px}
+.appnav-btn{min-height:40px;padding:0 5px;border-radius:11px;border:1px solid #2A2C36;background:#17181F;color:#9A9DAB;font:600 11px Inter,sans-serif}
+.appnav-btn.active{background:#D2FF3A;color:#0E0F13;border-color:#D2FF3A}
+.page-card{background:#17181F;border:1px solid #2A2C36;border-radius:14px;padding:14px}
+.page-card .sub{font-size:12px;color:#9A9DAB;line-height:1.45}
+.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat-box{background:#17181F;border:1px solid #2A2C36;border-radius:13px;padding:12px}
+.stat-box strong{display:block;font:700 25px "Space Grotesk",sans-serif;margin-top:4px}
+.result-win{color:#D2FF3A}.result-loss{color:#FF8A8A}.result-draw{color:#F3F4F7}
+.queue-pulse{display:inline-block;width:9px;height:9px;border-radius:50%;background:#D2FF3A;box-shadow:0 0 0 5px rgba(210,255,58,.12);animation:queuepulse 1.5s infinite}
+@keyframes queuepulse{50%{box-shadow:0 0 0 9px rgba(210,255,58,0)}}
 #toast{position:fixed;left:16px;right:16px;bottom:max(20px,env(safe-area-inset-bottom));max-width:398px;margin:0 auto;padding:12px 16px;border-radius:14px;background:#2A1A1D;border:1px solid #FF8A8A;color:#FFD5D5;font:500 14px/1.4 Inter,sans-serif;z-index:9}
 </style></head><body>
 <main class="a">
+<nav id="appnav" class="appnav" hidden aria-label="Main navigation">
+  <button id="nav-play" class="appnav-btn active" type="button">Play</button>
+  <button id="nav-history" class="appnav-btn" type="button">History</button>
+  <button id="nav-leaderboard" class="appnav-btn" type="button">Leaderboard</button>
+  <button id="nav-profile" class="appnav-btn" type="button">Profile</button>
+</nav>
 <section id="connect" class="sc">
   <div class="top"><span class="logo">Arcade Duels</span></div>
   <div style="margin-top:12vh"><p class="lbl">Staked skill duels on Solana</p>
-  <h1 class="big" style="font-size:40px">Beat a friend.<br>Take the pot.</h1>
-  <p class="m" style="font-size:15px;margin-top:14px">Both players stake the same SOL, play the exact same run, and the higher score wins. Seeds come from MagicBlock VRF and every score is replayed by the server.</p></div>
+  <h1 class="big" style="font-size:40px">Find a rival.<br>Take the pot.</h1>
+  <p class="m" style="font-size:15px;margin-top:14px">Get paired with a random player, stake the same SOL, and compete on the same seeded run. The higher score wins. Seeds come from MagicBlock VRF and every score is replayed by the server.</p></div>
   <div class="bot"><button id="conn" class="btn">Connect wallet</button><a id="openph" class="b2" hidden style="display:flex;align-items:center;justify-content:center;text-decoration:none">Open in Phantom app</a><div class="m" style="text-align:center" id="phnote">Phantom · Solana devnet</div></div>
 </section>
 <section id="lobby" class="sc" hidden>
@@ -67,10 +84,43 @@ a.tx{color:#D2FF3A;font-weight:600;font-size:14px;text-decoration:none;min-heigh
   <div class="seg" role="radiogroup" aria-label="Stake"><button class="sg" role="radio" aria-checked="false" data-s="0.01">0.01 SOL</button><button class="sg on" role="radio" aria-checked="true" data-s="0.05">0.05 SOL</button><button class="sg" role="radio" aria-checked="false" data-s="0.1">0.10 SOL</button></div>
   <div class="c" style="padding:12px 16px;display:flex;flex-direction:column;gap:6px"><div class="row"><span class="m">Pot</span><span class="num" id="pot" style="font-weight:500"></span></div><div class="row"><span class="m">Winner receives (10% fee)</span><span class="num" id="win" style="font-weight:700;color:#D2FF3A"></span></div></div>
   <input type="hidden" id="game" value="drift"><input type="hidden" id="stake" value="0.05">
-  <button id="create" class="btn"></button>
-  <div class="row" style="gap:12px"><span class="hr"></span><span class="m">or join a friend</span><span class="hr"></span></div>
-  <div class="row"><input id="code" class="in" aria-label="Invite code" placeholder="Invite code" autocapitalize="off" autocomplete="off"><button id="join" class="b2" style="width:104px">Join</button></div>
+  <button id="create" class="btn">Find random opponent</button>
+  <div class="c" style="padding:12px 16px;display:flex;flex-direction:column;gap:5px">
+    <div class="row"><span class="m">Matchmaking</span><span class="num" style="font-weight:600;color:#D2FF3A">1 vs 1</span></div>
+    <div class="m">We'll pair you with another player who selected the same game and stake.</div>
+  </div>
   <div class="m" style="text-align:center;margin-top:auto">Match seed from MagicBlock VRF · Solana devnet</div>
+</section>
+<section id="searching" class="sc" hidden>
+  <div class="top"><span class="logo">Arcade Duels</span><span class="wal">Matchmaking</span></div>
+  <div style="margin-top:8vh">
+    <p class="lbl">Finding an opponent</p>
+    <h1 class="big" style="font-size:36px">Searching…</h1>
+    <p class="m" style="font-size:15px;margin-top:12px">You're in the random queue. We'll pair you with a player choosing the same game and stake.</p>
+  </div>
+  <div class="c" style="padding:18px;display:flex;flex-direction:column;gap:10px">
+    <div class="row"><span class="m">Selected game</span><strong id="searchGameName"></strong></div>
+    <div class="row"><span class="m">Stake per player</span><strong id="searchStake" class="num"></strong></div>
+    <div class="row"><span class="m">Match format</span><strong>1 vs 1 · Random</strong></div>
+  </div>
+  <div class="c" style="padding:16px;display:flex;align-items:center;gap:12px">
+    <span class="queue-pulse"></span><span class="m" id="searchStatus">Waiting for another player…</span>
+  </div>
+  <div class="bot"><button id="cancelQueue" class="b2">Cancel search</button></div>
+</section>
+<section id="historyPage" class="sc" hidden>
+  <div class="top"><span class="logo">Match history</span><span class="wal" id="historyWallet"></span></div>
+  <p class="lbl">Your recent duels</p>
+  <div id="historyList" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+<section id="leaderboardPage" class="sc" hidden>
+  <div class="top"><span class="logo">Leaderboard</span><span class="wal">Top players</span></div>
+  <p class="lbl">All-time results</p>
+  <div id="leaderboardList" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+<section id="profilePage" class="sc" hidden>
+  <div class="top"><span class="logo">Your profile</span><span class="wal">Devnet</span></div>
+  <div id="profileBody" style="display:flex;flex-direction:column;gap:12px"></div>
 </section>
 <section id="info" class="sc" hidden></section>
 </main>
