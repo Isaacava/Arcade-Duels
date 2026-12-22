@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download the already-built program artifact
+      - name: Download the program artifact from the build job
         uses: actions/download-artifact@v4
         with:
           name: duel-vrf-devnet-build
