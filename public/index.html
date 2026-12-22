@@ -206,7 +206,11 @@ async function findRandomOpponent(game,stake){
 $('create').onclick=()=>busy($('create'),'Finding opponent…',()=>findRandomOpponent($('game').value,+$('stake').value));
 $('cancelQueue').onclick=async()=>{
   clearInterval(queueTimer);queueTimer=null;
-  try{await api({action:'leave-queue',wallet:me58()})}catch(e){toast(e.message)}
+  try{
+    const r=await api({action:'leave-queue',wallet:me58()});
+    if(r.status==='matched'&&r.code){await matched(r.code);return}
+    if(r.status==='matching'){$('searchStatus').textContent='Pairing is finishing. Checking match status…';queueTimer=setInterval(checkQueue,1000);return}
+  }catch(e){toast(e.message);queueTimer=setInterval(checkQueue,1200);return}
   hidePages();$('lobby').hidden=false;$('appnav').hidden=false;showPage('play');
 };
 function createDuel(game,stake){return()=>findRandomOpponent(game,stake)}
