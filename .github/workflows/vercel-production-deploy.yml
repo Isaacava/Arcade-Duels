@@ -1,0 +1,51 @@
+name: Deploy Arcade Duels to Vercel Production
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/vercel-production-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify Vercel token is available
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::GitHub Actions secret VERCEL_TOKEN is not configured. Add a Vercel access token as a repository secret, then rerun this workflow."
+            exit 1
+          fi
+
+      - name: Install Vercel CLI and link this project
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          npm install --global vercel@latest
+          mkdir -p .vercel
+          cat > .vercel/project.json <<'JSON'
+          {
+            "projectId": "prj_f1LnsicZIEv9zbA0ODN5sFwCvtlh",
+            "orgId": "team_xiDx3kTa653lWo4vl2dZw8Ag"
+          }
+          JSON
+          vercel whoami --token "$VERCEL_TOKEN" --scope team_xiDx3kTa653lWo4vl2dZw8Ag
+
+      - name: Deploy current main to Production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          vercel deploy --prod --yes --token "$VERCEL_TOKEN" --scope team_xiDx3kTa653lWo4vl2dZw8Ag
