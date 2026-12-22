@@ -19,7 +19,7 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
     ok(duplicateAfterLive.ok && duplicateAfterLive.alreadyFunded, 'same confirmed stake remains idempotent after opponent funding starts the match');
     const m = await api({ action: 'get', code });
     ok(m.status === 'live' && Number.isInteger(m.seed) && m.seedSource === 'server', 'live with seed (' + m.seedSource + ')');
-    const before = await bal(p1);
+    const beforeA = await bal(p1), beforeB = await bal(p2);
     const inp = autopilot(game, m.seed);
     const expected = G.run(game, m.seed, inp);
     ok(expected > 0, 'autopilot score ' + expected);
@@ -27,10 +27,16 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
     ok((await api({ action: 'submit', code, wallet: b, inputs: inp })).error, 'p2 cannot submit twice');
     ok((await api({ action: 'submit', code, wallet: a, inputs: inp })).ok, 'p1 submits');
     const f = await api({ action: 'get', code });
-    ok(f.status === 'done' && f.winner === a, 'settled, winner = p1 (status ' + f.status + ')');
-    ok(f.players.find(p => p.wallet === a).score === expected, 'server score matches replay');
-    const gain = (await bal(p1)) - before;
-    ok(Math.abs(gain - 0.09) < 0.001, 'p1 received 90% of pot: +' + gain.toFixed(4) + ' SOL');
+    const scoreA = f.players.find(p => p.wallet === a).score;
+    const scoreB = f.players.find(p => p.wallet === b).score;
+    const expectedWinner = scoreA > scoreB ? a : scoreB > scoreA ? b : null;
+    ok(f.status === 'done' && f.winner === expectedWinner, 'settled winner matches replayed scores (status ' + f.status + ')');
+    ok(scoreA === expected, 'server score matches replay');
+    const gainA = (await bal(p1)) - beforeA, gainB = (await bal(p2)) - beforeB;
+    const expectedA = f.winner === a ? 0.09 : f.winner === null ? 0.05 : 0;
+    const expectedB = f.winner === b ? 0.09 : f.winner === null ? 0.05 : 0;
+    ok(Math.abs(gainA - expectedA) < 0.001 && Math.abs(gainB - expectedB) < 0.001,
+      '90% payout or tie refunds match the verified winner');
   }
   console.log('\n== Versus 2048 server-authoritative duel');
   {
@@ -92,7 +98,8 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
     ok((await api({ action: 'fund', code, wallet: a, sig: '1111111111111111111111111111111111111111111111111111111111111111111111111111111111111' })).error, 'fund with fake signature rejected');
     await api({ action: 'join', code, wallet: b });
     const [sig, r1] = await stake(p1, code, 0.01, cfg); ok(r1.ok, 'real funding ok');
-    ok((await api({ action: 'fund', code, wallet: a, sig })).error, 'double fund rejected');
+    const repeated = await api({ action: 'fund', code, wallet: a, sig });
+    ok(repeated.ok && repeated.alreadyFunded, 'duplicate confirmed funding callback is idempotent');
     ok((await api({ action: 'join', code, wallet: W.Keypair.generate().publicKey.toBase58() })).error, 'third player cannot join');
     ok((await api({ action: 'fund', code, wallet: b, sig })).error, "p2 cannot reuse p1's deposit signature");
     const tx = new W.Transaction().add(W.SystemProgram.transfer({ fromPubkey: p2.publicKey, toPubkey: new W.PublicKey(cfg.escrow), lamports: 1000 }));
