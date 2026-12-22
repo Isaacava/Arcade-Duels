@@ -3,8 +3,19 @@ name: Arcade Duels integration tests
 on:
   push:
     branches: [main]
+    paths:
+      - "api/**"
+      - "lib/**"
+      - "public/**"
+      - "test/**"
+      - "package.json"
+      - ".github/workflows/integration-tests.yml"
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: arcade-duels-integration-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
