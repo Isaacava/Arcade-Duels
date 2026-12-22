@@ -31,7 +31,7 @@ function autopilot(game, seed) {
       if (t === 0 || t % 80 === 0) c = s.engine.px > 18000 ? 4 : 5;
     } else if (game === 'dojo') {
       if (t % 8 === 0) {
-        const q = s.engine.segs[0];
+        const q = s.engine.segs[1] || s.engine.segs[0];
         c = q.s === 1 ? 1 : q.s === 2 ? 0 : ((t / 8 | 0) % 2);
       }
     } else if (game === 'wave') {
