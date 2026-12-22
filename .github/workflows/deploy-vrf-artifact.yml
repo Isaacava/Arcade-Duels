@@ -116,9 +116,12 @@ jobs:
           for name in ("Anchor.toml", "programs/duel_vrf/src/lib.rs"):
               path = pathlib.Path(name)
               content = path.read_text()
-              if "11111111111111111111111111111111" not in content:
-                  raise SystemExit(f"Expected placeholder program ID missing from {name}")
-              path.write_text(content.replace("11111111111111111111111111111111", program_id))
+              placeholder = "11111111111111111111111111111111"
+              if placeholder in content:
+                  content = content.replace(placeholder, program_id)
+                  path.write_text(content)
+              elif program_id not in content:
+                  raise SystemExit(f"{name} contains neither the placeholder nor expected program ID {program_id}")
           PY
           if solana program show "$PROGRAM_ID" --url https://rpc.magicblock.app/devnet >/dev/null 2>&1; then
             echo "Program $PROGRAM_ID is already deployed; skipping the consumed buffer."
