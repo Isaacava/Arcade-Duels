@@ -31,7 +31,7 @@ const until = async (fn, ms = 60000) => { const t = Date.now(); while (Date.now(
 const ready = async P => { await sleep(300); P.el('conn').click(); return until(() => !P.el('lobby').hidden, 15000); };
 (async () => {
   const k1 = W.Keypair.generate(), k2 = W.Keypair.generate(); await fund(k1, 3); await fund(k2, 3);
-  for (const game of ['drift', 'wave', 'ninja']) {
+  for (const game of ['drift', 'defenders', 'dojo', 'wave', '2048']) {
     console.log('\n== UI duel:', game);
     const A = page(k1), B = page(k2);
     ok(await ready(A) && await ready(B), 'both wallets connect, lobby shown');
