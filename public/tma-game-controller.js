@@ -205,12 +205,12 @@ const SG_GAMES={
   how:'👆 Tap the <b>left</b> or <b>right</b> side of the screen to punch from that side.<br>⚠️ Never stand on the side where a stick is about to drop.<br>⏱ Every punch adds time — slow down and the timer runs out.<br>🧊 <b>Ice</b> = 2 punches · <b>2x</b> = 2 punches, 20 pts · <b>3x</b> = 3 punches, 30 pts.<br>🪔 Break a lamp for <b>Time Freeze</b>, <b>God Mode</b> (auto-punch), <b>Extra Time</b> or <b>Double Score</b>.',
   statl:'punches',barIco:'⏱',labels:['SCORE','LEVEL','POWER'],
   Engine:()=>DojoEngine,
-  init(){SG.tapQ=[];SG.lastTap=-99;SG.anim=0;SG.drop=0;SG.poleSh=0;SG.kx=SG.kxT=SGR.PX-SGR.PW/2-50;},
+  init(){const R=window.SGR;if(!R)throw new Error('Original Karate Kiddo renderer is not loaded');SG.tapQ=[];SG.lastTap=-99;SG.anim=0;SG.drop=0;SG.poleSh=0;SG.kx=SG.kxT=R.PX-R.PW/2-50;},
   hud(e){const p=e.god>0?'GOD '+Math.ceil(e.god/60)+'s':(e.freeze>0?'FREEZE '+Math.ceil(e.freeze/60)+'s':(e.dbl>0?'x2 '+Math.ceil(e.dbl/60)+'s':'–'));return[String(e.score),String(e.level()),p];},
   bar(e){return e.energy/100;},barColor(v){return v>50?'var(--grn)':(v>25?'var(--ora)':'var(--red)');},
   before(e){if(SG.tapQ.length&&e.frame-SG.lastTap>=5){const side=SG.tapQ.shift();SG.events.push([e.frame,side]);SG.lastTap=e.frame;}},
   pointer(side){if(SG.tapQ.length<3)SG.tapQ.push(side);},
-  fx:SGR.fxDojo,draw:SGR.drawDojo
+  fx(e){const R=window.SGR;if(R&&R.fxDojo)R.fxDojo(e);},draw(cv,e){const R=window.SGR;if(!R||!R.drawDojo)throw new Error('Original Karate Kiddo renderer is not loaded');R.drawDojo(cv,e);}
  },
  wave:{
   title:'Neon Waves',icon:'🌊',
@@ -223,7 +223,7 @@ const SG_GAMES={
   bar(e){return Math.min(100,(WaveEngine.speed(e.dist)-51)/29*100);},
   barColor(){return '#7dfbe8';},
   before(e){const hold=(SG.hold||SG.keyHold)?1:0;if(hold!==SG.lastDir&&e.frame-SG.lastTap>=3){SG.events.push([e.frame,hold]);SG.lastDir=hold;SG.lastTap=e.frame;}},
-  fx:SGR.fxWave,draw:SGR.drawWave
+  fx(e){const R=window.SGR;if(R&&R.fxWave)R.fxWave(e);},draw(cv,e){const R=window.SGR;if(!R||!R.drawWave)throw new Error('Original Neon Waves renderer is not loaded');R.drawWave(cv,e);}
  }
 };
 function sgShow(v){['lobby','play'].forEach(k=>{const el=qs('#sg-'+k);if(el)el.style.display=k===v?'block':'none';});}
