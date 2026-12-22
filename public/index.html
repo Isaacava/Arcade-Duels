@@ -225,7 +225,7 @@ const D={
     else if(o.k==='sp'||o.k==='pl'){const pts=o.k==='sp'?o.V:o.p;x.fillStyle=o.k==='sp'?'#A78BFA':'#3A3D4A';x.beginPath();pts.forEach((p,i)=>{const xx=sx(p[0]/WaveEngine.U),yy=sy(p[1]/WaveEngine.U);i?x.lineTo(xx,yy):x.moveTo(xx,yy);});x.closePath();x.fill();}
   }
   x.fillStyle=LIME;x.beginPath();x.arc(110,sy(e.y/WaveEngine.U),9,0,Math.PI*2);x.fill();
-  D.hud(x,'NEON WAVES · METRES',e.stat(),clock(e.frame),'Hold to climb · release to dive')
+  D.hud(x,'NEON WAVES · POINTS',e.score,clock(e.frame),'Hold to climb · release to dive')
  },
  '2048'(x,s){
   D.bg(x);x.fillStyle='#F3F4F7';x.textAlign='center';x.font='700 32px "Space Grotesk",sans-serif';x.fillText('VERSUS 2048',W0/2,150);
