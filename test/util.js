@@ -32,11 +32,32 @@ async function stake(kp, code, amt, cfg) {
   return [sig, await api({ action: 'fund', code, wallet: kp.publicKey.toBase58(), sig })];
 }
 function autopilot(game, seed) {
-  const g = G[game], s = g.init(seed), inp = []; let h = 0, last = -9;
-  for (let t = 0; t < G.N && !s.dead; t++) {
+  const g = G[game], s = g.init(seed), inp = [];
+  let hold = 0, last = -9, lastDir = -99;
+  const Wave = game === 'wave' ? require('../public/wave-engine.js') : null;
+  for (let t = 0; t < g.maxFrames && !s.dead; t++) {
     let c = -1;
-    if (game === 'ninja') { const q = s.S.find(q => !q.done && (s.t - q.t) * q.sp >= 320 && (s.t - q.t) * q.sp <= 380); if (q && t - last >= 3) { c = q.l; inp.push([t, c]); last = t; } }
-    else { const want = game === 'drift' ? (s.x > s.CX[s.t] + 2 ? 1 : s.x < s.CX[s.t] - 2 ? 0 : h) : (s.y > s.C[s.t] ? 1 : 0); if (want !== h && t - last >= 3) { h = want; c = h; inp.push([t, c]); last = t; } }
+    if (game === 'drift') {
+      const want = s.x > s.CX[s.t] + 2 ? 1 : s.x < s.CX[s.t] - 2 ? 0 : hold;
+      if (want !== hold && t - last >= 3) { hold = want; c = hold; }
+    } else if (game === 'defenders') {
+      const dir = Math.floor(t / 75) % 3;
+      if (dir !== lastDir) { c = dir; lastDir = dir; }
+    } else if (game === 'dojo') {
+      if (t % 5 === 0) {
+        const next = s.engine.segs[0];
+        c = next.s === 1 ? 1 : next.s === 2 ? 0 : ((t / 5 | 0) % 2);
+      }
+    } else if (game === 'wave') {
+      const e = s.engine, x = e.dist + 64;
+      const target = (Wave.ay(e.F, x) + Wave.ay(e.C, x)) / 2;
+      const want = e.y > target ? 1 : 0;
+      if (want !== hold && t - last >= 3) { hold = want; c = hold; }
+    }
+    if (c >= 0) {
+      inp.push([t, c]);
+      last = t;
+    }
     g.step(s, c);
   }
   return inp;
