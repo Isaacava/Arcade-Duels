@@ -37,7 +37,7 @@ Each duel requests randomness from MagicBlock's Devnet `DEFAULT_QUEUE`. The VRF 
 4. The workflow builds the Anchor program, synchronizes the program ID, deploys it to Devnet, creates `lib/duel_vrf.json`, and commits the generated program ID/IDL to `main`.
 5. Copy the Program ID from the workflow summary into Vercel's Production environment variable `DUEL_PROGRAM_ID`. Keep `ESCROW_SECRET` configured with the separate escrow wallet used by the backend. Redeploy the Vercel project.
 
-The workflow also runs a build-only check when the Anchor program or toolchain files change. It pins Anchor CLI 1.0.2 and Solana CLI 3.1.10 to match the Rust dependencies.
+The workflow also runs a build-only check when the Anchor program or toolchain files change. It pins Anchor CLI / anchor-lang 1.2.2 and Solana CLI 4.3.0, and verifies the program is built for sBPFv3 (required for new Devnet deployments).
 
 ### Verify the integration
 1. Create a real Devnet duel and fund both player stakes.

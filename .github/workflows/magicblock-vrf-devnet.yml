@@ -45,18 +45,17 @@ jobs:
       - name: Install Solana CLI
         shell: bash
         run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/v3.1.10/install)"
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.3.0/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
-      - name: Install Anchor 1.0.2
+      - name: Install cargo-build-sbf and Anchor CLI 1.2.2
         shell: bash
         run: |
-          cargo install --git https://github.com/otter-sec/anchor avm --locked --force
-          echo "$HOME/.avm/bin" >> "$GITHUB_PATH"
-          avm install 1.0.2
-          avm use 1.0.2
+          cargo install cargo-build-sbf --force --locked
+          cargo install --git https://github.com/otter-sec/anchor --tag v1.2.2 anchor-cli --locked --force
       - name: Verify toolchain
         run: |
           solana --version
+          cargo-build-sbf --version
           anchor --version
           rustc --version
       - name: Build, synchronize program ID, and generate IDL
@@ -64,8 +63,8 @@ jobs:
         run: |
           anchor_build_with_retry() {
             for attempt in 1 2 3; do
-              echo "Anchor build attempt $attempt/3"
-              if anchor build; then
+              echo "Anchor sBPFv3 build attempt $attempt/3"
+              if anchor build --arch v3; then
                 return 0
               fi
               if [ "$attempt" -lt 3 ]; then
@@ -81,6 +80,9 @@ jobs:
           anchor_build_with_retry
           anchor keys sync
           anchor_build_with_retry
+          echo "Verify the generated ELF targets sBPFv3"
+          readelf -h target/deploy/duel_vrf.so | grep Flags:
+          readelf -h target/deploy/duel_vrf.so | grep -Eq "Flags: +0x3"
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -200,7 +202,7 @@ jobs:
       - name: Install Solana CLI
         shell: bash
         run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/v3.1.10/install)"
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.3.0/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
       - name: Install Anchor 1.0.2
         shell: bash
