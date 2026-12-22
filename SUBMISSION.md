@@ -33,6 +33,23 @@ Record the real app in a browser or Phantom mobile browser. Use two Devnet walle
 
 Keep the recording continuous where practical. Show the app, wallet approvals, match result, and Explorer evidence rather than using generated gameplay or mock transaction screens.
 
+## 60-second spoken pitch for the real demo
+
+> Arcade Duels brings competitive arcade gaming to Solana. Players choose from five skill-based games, select a stake, and get randomly matched with someone playing the same game for the same amount. Both players fund the match through their wallets, then compete on the same seeded challenge. The backend validates gameplay, prevents duplicate score submissions, and settles the result automatically. The winner receives 90 percent of the pot, and a tie returns both stakes. We built this with Solana escrow and wallet signatures, and integrated MagicBlock VRF for verifiable match seeds. Here is a real match from wallet funding through gameplay and settlement.
+
+Only use the final sentence about MagicBlock VRF after the program is deployed and a real match shows a successful VRF callback. If the demo is recorded before that, replace it with: “The MagicBlock VRF program and callback flow are implemented, and Devnet deployment is in progress.”
+
+## Suggested 60-second edit
+
+- **0–8s:** Show the real app and all five game cards.
+- **8–16s:** Connect Wallet A, choose a game and stake, and start random matchmaking.
+- **16–26s:** Show Wallet B joining the same queue and both real stake approvals.
+- **26–42s:** Play the match; keep enough of the game visible to demonstrate it is playable.
+- **42–52s:** Show both submitted scores, the winner, and the settlement result.
+- **52–60s:** Show the real Solana Explorer transaction for the payout and, if active, the project-specific MagicBlock VRF request/callback evidence.
+
+Do not fabricate wallet approvals, scores, transaction signatures, VRF callbacks, or Explorer screens. If the full two-wallet match takes longer than one minute, record the continuous session first and make a clearly edited highlight cut.
+
 ## Technical architecture
 
 - Frontend and API: JavaScript application deployed on Vercel.
