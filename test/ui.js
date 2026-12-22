@@ -22,8 +22,20 @@ function page(kp) {
   } });
   const drive = w => { const cv = w.document.getElementById('cv'); if (!cv || cv.hidden) return;
     Object.defineProperty(cv, 'clientWidth', { value: 360, configurable: true }); P.frames++;
-    while (P.planned.length && P.planned[0][0] <= P.frames - 1) { const [, c, ninja] = P.planned.shift();
-      if (ninja) cv.onpointerdown({ offsetX: c * 120 + 60, pointerId: 1 }); else c ? cv.onpointerdown({ pointerId: 1 }) : cv.onpointerup(); } };
+    while (P.planned.length && P.planned[0][0] <= P.frames - 1) {
+      const [, c, game] = P.planned.shift();
+      if (game === 'dojo') cv.onpointerdown({ offsetX: c ? 300 : 60, pointerId: 1 });
+      else if (game === '2048') {
+        const p = c === 0 ? [[250,400],[100,400]] : c === 1 ? [[100,400],[250,400]] : c === 2 ? [[180,500],[180,250]] : [[180,250],[180,500]];
+        cv.onpointerdown({ clientX:p[0][0], clientY:p[0][1], pointerId:1 });
+        cv.onpointerup({ clientX:p[1][0], clientY:p[1][1], pointerId:1 });
+      } else if (game === 'defenders') {
+        const offsetX = c === 4 ? 60 : c === 5 ? 300 : 180;
+        cv.onpointerdown({ offsetX, pointerId: 1 });
+      } else if (c) cv.onpointerdown({ pointerId: 1 });
+      else cv.onpointerup();
+    }
+  };
   P.w = P.dom.window; P.el = id => P.w.document.getElementById(id); P.text = id => P.el(id).textContent;
   return P;
 }
@@ -44,7 +56,7 @@ const ready = async P => { await sleep(300); P.el('conn').click(); return until(
     ok(await until(() => /Duel [0-9a-f]{6}/.test(B.text('info')), 40000), 'p2 joined + staked via UI');
     ok(await until(async () => { await A.w.refresh(); await B.w.refresh(); return A.el('go') && B.el('go'); }, 20000), 'both see Start button (match live)');
     const m = await api({ action: 'get', code }); ok(m.game === game && m.status === 'live', 'server: game ' + m.game + ' live');
-    A.planned = autopilot(game, m.seed).map(([t, c]) => [t, c, game === 'ninja']);
+    A.planned = autopilot(game, m.seed).map(([t, c]) => [t, c, game]);
     A.el('go').click(); ok(await until(() => A.frames > 0 && A.el('cv').hidden, 120000), 'p1 run finished (' + A.frames + ' frames)');
     B.el('go').click(); ok(await until(() => B.frames > 0 && B.el('cv').hidden, 120000), 'p2 run finished (' + B.frames + ' frames)');
     ok(await until(async () => { await A.w.refresh(); return A.text('info').includes('You won'); }, 30000), 'p1 sees "You won"');
