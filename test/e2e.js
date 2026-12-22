@@ -64,5 +64,35 @@ const { W, G, conn, api, keys, ok, stake, autopilot, fund, bal, sleep } = requir
     ok(f1.players.find(p => p.wallet === a).score === 0, 'bot-speed inputs score 0');
     await api({ action: 'submit', code, wallet: b, inputs: ap });
     const f = await api({ action: 'get', code }); ok(f.status === 'done' && f.winner === b, 'honest player wins vs cheater'); }
+  console.log('\n== random matchmaking');
+  {
+    const q1 = W.Keypair.generate(), q2 = W.Keypair.generate(), q3 = W.Keypair.generate();
+    await fund(q1, 3); await fund(q2, 3); await fund(q3, 3);
+    const w1 = q1.publicKey.toBase58(), w2 = q2.publicKey.toBase58(), w3 = q3.publicKey.toBase58();
+    const first = await api({ action: 'queue', wallet: w1, game: 'drift', stake: 0.05 });
+    ok(first.status === 'waiting', 'first player waits in the random queue');
+    const otherGame = await api({ action: 'queue', wallet: w3, game: 'wave', stake: 0.05 });
+    ok(otherGame.status === 'waiting', 'different game stays in a separate queue');
+    const second = await api({ action: 'queue', wallet: w2, game: 'drift', stake: 0.05 });
+    ok(second.status === 'matched' && !!second.code, 'second compatible player is paired');
+    const status1 = await api({ action: 'queue-status', wallet: w1 });
+    ok(status1.status === 'matched' && status1.code === second.code, 'the waiting player sees the same matched duel');
+    const status3 = await api({ action: 'queue-status', wallet: w3 });
+    ok(status3.status === 'waiting', 'different game is not accidentally paired');
+    const match = await api({ action: 'get', code: second.code });
+    ok(match.matchType === 'random' && match.players.length === 2 && match.game === 'drift', 'random match contains exactly two players and the selected game');
+    await stake(q1, second.code, 0.05, cfg);
+    await stake(q2, second.code, 0.05, cfg);
+    const liveMatch = await api({ action: 'get', code: second.code });
+    ok(liveMatch.status === 'live', 'randomly paired match becomes ready after both stakes');
+    const winningInputs = autopilot('drift', liveMatch.seed);
+    await api({ action: 'submit', code: second.code, wallet: w2, inputs: [] });
+    await api({ action: 'submit', code: second.code, wallet: w1, inputs: winningInputs });
+    const finished = await api({ action: 'get', code: second.code });
+    ok(finished.status === 'done' && finished.winner === w1, 'random matchmaking duel settles through the normal score replay');
+    const leave = await api({ action: 'leave-queue', wallet: w3 });
+    ok(leave.status === 'left', 'a waiting player can leave the random queue');
+    ok((await api({ action: 'queue-status', wallet: w3 })).status === 'idle', 'cancelled queue entry is removed');
+  }
   ok.finish();
 })().catch(e => { console.error('CRASH', e); process.exit(2); });
