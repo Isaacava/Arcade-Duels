@@ -1,4 +1,4 @@
-const W = require('@solana/web3.js'), crypto = require('crypto'), G = require('../public/games.js'), sol = require('../lib/sol');
+const W = require('@solana/web3.js'), crypto = require('crypto'), G = require('../public/games.js'), Wave = require('../public/wave-engine.js'), sol = require('../lib/sol');
 const conn = new W.Connection(process.env.SOLANA_RPC, 'confirmed');
 const keys = {}; let pass = 0, fail = 0, API = process.env.API || 'http://127.0.0.1:3000/api/match';
 const ok = (c, m) => { c ? pass++ : fail++; console.log(c ? '  ✓' : '  ✗ FAIL:', m); };
@@ -28,14 +28,17 @@ function autopilot(game, seed) {
       const want = s.x > s.CX[s.t] + 2 ? 1 : s.x < s.CX[s.t] - 2 ? 0 : hold;
       if (want !== hold && t - last >= 3) { hold = want; c = hold; }
     } else if (game === 'defenders') {
-      if (t === 0 || (t % 90 === 0)) c = s.px > 195 ? 4 : 5;
+      if (t === 0 || t % 80 === 0) c = s.engine.px > 18000 ? 4 : 5;
     } else if (game === 'dojo') {
       if (t % 8 === 0) {
-        const q = s.segs[0];
-        c = q.stick === 1 ? 1 : q.stick === 2 ? 0 : ((t / 8 | 0) % 2);
+        const q = s.engine.segs[0];
+        c = q.s === 1 ? 1 : q.s === 2 ? 0 : ((t / 8 | 0) % 2);
       }
     } else if (game === 'wave') {
-      const want = s.y > s.centres[s.t] ? 1 : 0;
+      const e = s.engine, v = Wave.speed(e.dist), x = e.dist + 64;
+      const floor = Wave.ay(e.F, x) - 96, ceiling = Wave.ay(e.C, x) + 96;
+      const centre = (floor + ceiling) / 2;
+      const want = e.y > centre ? 1 : 0;
       if (want !== hold && t - last >= 3) { hold = want; c = hold; }
     } else if (game === '2048') {
       if (t % 6 === 0) c = (t / 6 | 0) % 4;
