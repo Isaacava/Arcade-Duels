@@ -6,6 +6,10 @@ on:
     paths:
       - "Anchor.toml"
       - "Cargo.toml"
+      - "README.md"
+      - "lib/vrf.js"
+      - "lib/handler.js"
+      - "public/index.html"
       - "programs/duel_vrf/**"
       - ".github/workflows/magicblock-vrf-devnet.yml"
   workflow_dispatch:
