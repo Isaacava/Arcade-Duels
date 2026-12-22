@@ -55,7 +55,22 @@ jobs:
           anchor --version
           rustc --version
       - name: Build VRF program and IDL
-        run: anchor build
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            echo "Anchor build attempt $attempt/3"
+            if anchor build; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build failed, clearing the Solana v1.57 platform-tools cache before retrying..."
+              rm -rf "$HOME/.cache/solana/v1.57"
+              sleep 15
+            fi
+          done
+          echo "::error::Anchor build failed after 3 attempts."
+          exit 1
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -146,11 +161,26 @@ jobs:
       - name: Sync program address, rebuild, and deploy
         shell: bash
         run: |
+          anchor_build_with_retry() {
+            for attempt in 1 2 3; do
+              echo "Anchor build attempt $attempt/3"
+              if anchor build; then
+                return 0
+              fi
+              if [ "$attempt" -lt 3 ]; then
+                echo "Build failed, clearing the Solana v1.57 platform-tools cache before retrying..."
+                rm -rf "$HOME/.cache/solana/v1.57"
+                sleep 15
+              fi
+            done
+            echo "::error::Anchor build failed after 3 attempts."
+            return 1
+          }
           # First build creates the program keypair on a clean runner.
-          anchor build
+          anchor_build_with_retry
           anchor keys sync
           # Rebuild with the synchronized program address.
-          anchor build
+          anchor_build_with_retry
           anchor deploy --provider.cluster devnet --provider.wallet "$HOME/.config/solana/id.json"
           cp target/idl/duel_vrf.json lib/duel_vrf.json
           PROGRAM_ID="$(solana address -k target/deploy/duel_vrf-keypair.json)"
