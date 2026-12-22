@@ -20,11 +20,27 @@ async function stake(kp, code, amt, cfg) {
   return [sig, await api({ action: 'fund', code, wallet: kp.publicKey.toBase58(), sig })];
 }
 function autopilot(game, seed) {
-  const g = G[game], s = g.init(seed), inp = []; let h = 0, last = -9;
-  for (let t = 0; t < G.N && !s.dead; t++) {
+  const g = G[game], s = g.init(seed), inp = [];
+  let hold = 0, last = -9;
+  for (let t = 0; t < g.maxFrames && !s.dead; t++) {
     let c = -1;
-    if (game === 'ninja') { const q = s.S.find(q => !q.done && (s.t - q.t) * q.sp >= 320 && (s.t - q.t) * q.sp <= 380); if (q && t - last >= 3) { c = q.l; inp.push([t, c]); last = t; } }
-    else { const want = game === 'drift' ? (s.x > s.CX[s.t] + 2 ? 1 : s.x < s.CX[s.t] - 2 ? 0 : h) : (s.y > s.C[s.t] ? 1 : 0); if (want !== h && t - last >= 3) { h = want; c = h; inp.push([t, c]); last = t; } }
+    if (game === 'drift') {
+      const want = s.x > s.CX[s.t] + 2 ? 1 : s.x < s.CX[s.t] - 2 ? 0 : hold;
+      if (want !== hold && t - last >= 3) { hold = want; c = hold; }
+    } else if (game === 'defenders') {
+      if (t === 0 || (t % 90 === 0)) c = s.px > 195 ? 4 : 5;
+    } else if (game === 'dojo') {
+      if (t % 8 === 0) {
+        const q = s.segs[0];
+        c = q.stick === 1 ? 1 : q.stick === 2 ? 0 : ((t / 8 | 0) % 2);
+      }
+    } else if (game === 'wave') {
+      const want = s.y > s.centres[s.t] ? 1 : 0;
+      if (want !== hold && t - last >= 3) { hold = want; c = hold; }
+    } else if (game === '2048') {
+      if (t % 6 === 0) c = (t / 6 | 0) % 4;
+    }
+    if (c >= 0) { inp.push([t, c]); last = t; }
     g.step(s, c);
   }
   return inp;
