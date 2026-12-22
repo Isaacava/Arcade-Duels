@@ -185,7 +185,7 @@ jobs:
           PROGRAM_ID="$(solana address -k target/deploy/duel_vrf-keypair.json)"
           echo "Deploying program ID: $PROGRAM_ID"
           echo "Reusing previously funded buffer 4sr5A6xTMdbvGgeLuwsHKJmYaitWb7suYcUQQsEsnMfC"
-          solana program deploy --buffer 4sr5A6xTMdbvGgeLuwsHKJmYaitWb7suYcUQQsEsnMfC --program-id target/deploy/duel_vrf-keypair.json --keypair "$HOME/.config/solana/id.json" --url https://rpc.magicblock.app/devnet --max-sign-attempts 50 --with-compute-unit-price 10000
+          solana program deploy target/deploy/duel_vrf.so --buffer 4sr5A6xTMdbvGgeLuwsHKJmYaitWb7suYcUQQsEsnMfC --program-id target/deploy/duel_vrf-keypair.json --keypair "$HOME/.config/solana/id.json" --url https://rpc.magicblock.app/devnet --max-sign-attempts 50 --with-compute-unit-price 10000
           PROGRAM_ID="$(solana address -k target/deploy/duel_vrf-keypair.json)"
           echo "PROGRAM_ID=$PROGRAM_ID" >> "$GITHUB_ENV"
           {
